@@ -1,0 +1,2 @@
+Fixture file used by test_file_upload_download.py.
+Kept tiny on purpose - the test asserts on the filename, not the contents.

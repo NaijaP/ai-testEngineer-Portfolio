@@ -1,0 +1,34 @@
+{
+  "login_cases": [
+    {
+      "id": "valid-credentials",
+      "username": "tomsmith",
+      "password": "SuperSecretPassword!",
+      "expected_message": "You logged into a secure area!"
+    },
+    {
+      "id": "wrong-password",
+      "username": "tomsmith",
+      "password": "wrong-password",
+      "expected_message": "Your password is invalid!"
+    },
+    {
+      "id": "unknown-user",
+      "username": "not-a-user",
+      "password": "SuperSecretPassword!",
+      "expected_message": "Your username is invalid!"
+    },
+    {
+      "id": "empty-username",
+      "username": "",
+      "password": "SuperSecretPassword!",
+      "expected_message": "Your username is invalid!"
+    },
+    {
+      "id": "empty-password",
+      "username": "tomsmith",
+      "password": "",
+      "expected_message": "Your password is invalid!"
+    }
+  ]
+}
