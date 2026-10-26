@@ -1,4 +1,4 @@
-"""End-to-end eval for the triage agent: run it for real, then let Claude judge the verdict.
+"""End-to-end eval for the triage agent: run it for real, then let an LLM judge.
 
 This replaced a plain-Python version that graded with `"SAFE_TO_RETRY" in output`. A substring
 check was too weak for prose output - it passes on text saying "this is NOT SAFE_TO_RETRY",
@@ -22,8 +22,6 @@ from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
 from flaky_test_triage_agent.agent import triage
 from shared.deepeval_judge import LLMJudge
-...
-model=LLMJudge(),
 
 EVALS_DIR = Path(__file__).parent
 APP_DIR = EVALS_DIR.parent

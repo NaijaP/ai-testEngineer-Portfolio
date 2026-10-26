@@ -20,9 +20,6 @@ They answer different questions, which is the point of keeping both:
 ContextualRelevancyMetric scores the proportion of statements in the retrieved text that
 are relevant to the input, so it is finer-grained than a boolean relevant/not - a score of
 ~0.5 is the honest reading of "one of the two chunks earned its place".
-
-Needs ANTHROPIC_API_KEY. One judge call per case, so 4 calls per run. Do not put this in
-the on-every-push CI tier; eval_retrieval.py is the free one.
 """
 import json
 import sys
