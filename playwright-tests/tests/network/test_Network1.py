@@ -4,7 +4,6 @@ from utils.apiBase import APIUtils
 
 fakePayloadOrderResponse = {"data": [], "message": "No Orders"}
 
-
 #-> api call from browser-> api call contact server return back response to browser-> browser use response to generate html
 def intercept_response(route):
     route.fulfill(

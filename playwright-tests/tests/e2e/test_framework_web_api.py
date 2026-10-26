@@ -7,11 +7,12 @@ from playwright.sync_api import Playwright, expect
 from pageObjects.login import LoginPage
 from pageObjects.dashboard import DashboardPage
 from utils.apiBaseFramework import APIUtils
+from pathlib import Path
 
-# Json file -> util->access into test.
-with open('data/credentials.json') as f:
+DATA_FILE = Path(__file__).parents[2] / "data" / "credentials.json"
+
+with open(DATA_FILE) as f:
     test_data = json.load(f)
-    print(test_data)
     user_credentials_list = test_data['user_credentials']
 
 

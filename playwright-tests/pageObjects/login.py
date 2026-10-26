@@ -1,4 +1,4 @@
-from dashboard import DashboardPage
+from pageObjects.dashboard import DashboardPage
 
 
 class LoginPage:

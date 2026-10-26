@@ -1,6 +1,5 @@
 """Data-driven tests and parallel execution.
-
-Interview point: @pytest.mark.parametrize is pytest's DataProvider. Three things
+@pytest.mark.parametrize is pytest's DataProvider. Three things
 worth saying out loud -
   * load the data from a file, not from a literal, so non-coders can extend the matrix
   * give each row a readable `id`, or the report shows login_cases0..4 and a failure
@@ -9,18 +8,18 @@ worth saying out loud -
     (pytest-xdist) able to spread them across processes. Rows must therefore not
     depend on each other or share mutable state.
 
-Run in parallel with:  pytest test_parametrized_search.py -n auto
+Run in parallel with:  pytest test_data_driven_parameterized.py -n auto
 """
 import json
 from pathlib import Path
+from utils.paths import DATA_DIR
 
 import pytest
 from playwright.sync_api import Page, expect
 
 BASE = "https://the-internet.herokuapp.com"
 
-LOGIN_CASES = json.loads((Path(__file__).parent / "data" / "login_cases.json").read_text())["login_cases"]
-
+LOGIN_CASES = json.loads((DATA_DIR / "login_cases.json").read_text())["login_cases"]
 
 @pytest.mark.ui
 @pytest.mark.parametrize("case", LOGIN_CASES, ids=[c["id"] for c in LOGIN_CASES])
