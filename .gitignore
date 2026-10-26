@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets - never commit these
+.env
+*.env
+
+# Test output
+reports/
+test-results/
+*.png
+results.xml
+report.html
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

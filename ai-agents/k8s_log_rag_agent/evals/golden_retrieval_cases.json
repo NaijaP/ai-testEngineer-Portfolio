@@ -1,0 +1,18 @@
+[
+  {
+    "query": "our container just won't come up and kubectl shows it's failing to grab its image",
+    "expected_source": "ImagePullBackOff Runbook"
+  },
+  {
+    "query": "the app keeps restarting over and over with increasing delay between restarts",
+    "expected_source": "CrashLoopBackOff Runbook"
+  },
+  {
+    "query": "pod got killed with exit code 137 after using too much memory",
+    "expected_source": "OOMKilled Runbook"
+  },
+  {
+    "query": "reads from the database are stale and some queries are timing out",
+    "expected_source": "Database Replication Lag Runbook"
+  }
+]

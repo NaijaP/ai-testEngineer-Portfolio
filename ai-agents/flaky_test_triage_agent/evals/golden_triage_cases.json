@@ -1,0 +1,6 @@
+[
+  {
+    "results_path": "sample_failure_fixture.xml",
+    "expected_verdict_contains": "SAFE_TO_RETRY"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "title": "Stale Element Reference",
+    "text": "org.openqa.selenium.StaleElementReferenceException - the element was located, but the page re-rendered (often after an ajax update or a page transition) before the test could use it. Re-locating the element and retrying normally succeeds."
+  },
+  {
+    "title": "Element Click Intercepted",
+    "text": "org.openqa.selenium.ElementClickInterceptedException - another element (an overlay, a loading spinner, a modal that hasn't finished animating closed) was on top of the target when the click happened. It usually passes on retry once the overlay is gone."
+  },
+  {
+    "title": "Explicit wait / ajax-busy timeout",
+    "text": "A WaitTimeoutException, or an assertion failing inside an explicit wait for an element or for an ajax spinner to clear, where the page just hadn't finished loading. A retry normally succeeds."
+  },
+  {
+    "title": "WebDriver session / browser crash",
+    "text": "Errors like 'session not created', 'unknown error: unable to determine loading status', 'chrome not reachable', or the remote Selenium grid node dying mid-test."
+  },
+  {
+    "title": "Environment network blip",
+    "text": "SocketTimeoutException, connection reset, or a transient 502/503 from a load balancer in front of the QA environment, unrelated to the specific assertion being tested. A retry usually passes."
+  },
+  {
+    "title": "NOT flaky - business assertion failure",
+    "text": "org.spockframework.runtime.ConditionNotSatisfiedError (or any assertion) where the failure message compares real domain/business values - e.g. a database column value or an API status field - that does not match. This is a real defect or a data problem, not flakiness."
+
+
+  },
+  {
+    "title": "NOT flaky - explicit validation/error response",
+    "text": "The application returned a specific, deterministic error - a 4xx with a validation message, a business rule rejection, or a clearly wrong computed value - rather than a timing or infrastructure problem. Do not retry."
+  }
+]

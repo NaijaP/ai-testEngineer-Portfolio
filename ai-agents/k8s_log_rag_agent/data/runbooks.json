@@ -1,0 +1,22 @@
+[
+  {
+    "title": "CrashLoopBackOff Runbook",
+    "text": "When a pod shows CrashLoopBackOff, it means the container is starting and then crashing repeatedly, and Kubernetes keeps restarting it with increasing backoff delays. Check the pod logs for the crash reason."
+  },
+  {
+    "title": "OOMKilled Runbook",
+    "text": "OOMKilled in the pod status means the container exceeded its memory limit and the kernel killed it. This usually shows up as exit code 137. Common causes: a memory leak, a limit set too low, or a traffic spike. Raise the limit or fix the leak."
+  },
+  {
+    "title": "ImagePullBackOff Runbook",
+    "text": "ImagePullBackOff means Kubernetes cannot pull the container image, so the pod never starts. Common causes: a typo in the image tag, the image was never pushed to the registry, or missing registry credentials (imagePullSecrets)."
+  },
+  {
+    "title": "Database Replication Lag Runbook",
+    "text": "If application logs show timeouts or stale reads against the database, check replication lag between the primary and replica first. Common causes: a long-running transaction or heavy write load on the primary."
+  },
+  {
+    "title": "TLS Handshake Failure Runbook",
+    "text": "Errors like 'certificate signed by unknown authority' or handshake timeout in pod logs usually mean a TLS trust or certificate expiry issue between services. Check certificate expiry and the trusted CA bundle."
+  }
+]
