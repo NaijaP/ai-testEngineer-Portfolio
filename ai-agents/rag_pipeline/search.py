@@ -1,7 +1,7 @@
 import os
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from shared.llm import get_llm
 
 from .data_loader import load_all_documents
 from .vectorstore import FaissVectorStore
@@ -24,7 +24,7 @@ class RAGSearch:
         else:
             self.vectorstore.load()
 
-        self.llm = ChatAnthropic(model=llm_model)
+        self.llm = get_llm(max_tokens=4096)
         print(f"[INFO] Claude LLM initialized: {llm_model}")
 
     def search_and_summarize(self, query: str, top_k: int = 5) -> str:

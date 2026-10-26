@@ -2,8 +2,7 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from langchain_anthropic import ChatAnthropic
-# from langchain_openai import ChatOpenAI  # swap-in once using an OpenAI key
+from shared.llm import get_llm
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
 
@@ -54,9 +53,7 @@ def _calibrate_no_match_distance(store: FaissVectorStore, margin: float = 1.5) -
 
 NO_MATCH_DISTANCE = _calibrate_no_match_distance(runbook_store)
 
-llm = ChatAnthropic(model="claude-sonnet-4-5-20250929")
-# llm = ChatOpenAI(model="gpt-4o")  # swap-in once using an OpenAI key
-
+llm = get_llm(max_tokens=4096)
 
 def retrieve(state: GraphState) -> dict:
     results = runbook_store.search(state["query"], top_k=2)

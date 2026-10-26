@@ -20,8 +20,10 @@ from deepeval import assert_test
 from deepeval.metrics import GEval
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
-from flaky_test_triage_agent.agent import triage  # GUESSED: folded import
-from shared.anthropic_judge import AnthropicJudge  # GUESSED: folded import, real path unknown
+from flaky_test_triage_agent.agent import triage
+from shared.deepeval_judge import LLMJudge
+...
+model=LLMJudge(),
 
 EVALS_DIR = Path(__file__).parent
 APP_DIR = EVALS_DIR.parent
@@ -29,7 +31,7 @@ APP_DIR = EVALS_DIR.parent
 
 verdict_correctness = GEval(
     name="TriageVerdictCorrectness",
-    model=AnthropicJudge(),
+    model=LLMJudge(),
     criteria=(
         "The agent output must label each failure SAFE_TO_RETRY or NEEDS_HUMAN_REVIEW, matching "
         "the verdict named in 'expected_output'. SAFE_TO_RETRY is only correct if a genuinely "

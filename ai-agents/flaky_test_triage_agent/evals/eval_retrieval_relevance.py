@@ -32,7 +32,7 @@ from deepeval.metrics import ContextualRelevancyMetric
 from deepeval.test_case import LLMTestCase
 
 from flaky_test_triage_agent.graph import flaky_pattern_store
-from shared.deepeval_judge import AnthropicJudge
+from shared.deepeval_judge import LLMJudge
 
 EVALS_DIR = Path(__file__).parent
 
@@ -47,7 +47,7 @@ def main() -> int:
     # async_mode=False keeps one case's output from interleaving with the next in a script.
     metric = ContextualRelevancyMetric(
         threshold=RELEVANCY_THRESHOLD,
-        model=AnthropicJudge(),
+        model=LLMJudge(),
         include_reason=True,
         async_mode=False,
     )
