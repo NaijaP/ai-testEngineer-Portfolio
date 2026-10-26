@@ -2,8 +2,7 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from langchain_anthropic import ChatAnthropic
-# from langchain_openai import ChatOpenAI  # swap-in once using an OpenAI key
+from shared.llm import get_llm
 from langchain_core.documents import Document
 from langchain_core.tools import tool
 from langgraph.graph import END, START, MessagesState, StateGraph
@@ -81,8 +80,7 @@ def search_known_flaky_patterns(error_signature: str) -> str:
     )
 
 
-llm = ChatAnthropic(model="claude-sonnet-4-5-20250929", max_tokens=4096)
-# llm = ChatOpenAI(model="gpt-4o", max_tokens=4096)  # swap-in once using an OpenAI key
+llm = get_llm(max_tokens=4096)
 llm_with_tools = llm.bind_tools([parse_failures_from_report, search_known_flaky_patterns])
 
 

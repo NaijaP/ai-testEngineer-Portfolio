@@ -32,7 +32,7 @@ from deepeval.metrics import ContextualRelevancyMetric
 from deepeval.test_case import LLMTestCase
 
 from flaky_test_triage_agent.graph import flaky_pattern_store
-from shared.anthropic_judge import AnthropicJudge  # GUESSED: folded import, real path unknown
+from shared.deepeval_judge import AnthropicJudge
 
 EVALS_DIR = Path(__file__).parent
 

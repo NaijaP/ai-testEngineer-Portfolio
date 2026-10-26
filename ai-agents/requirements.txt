@@ -7,4 +7,5 @@ langgraph
 sentence-transformers
 faiss-cpu
 python-dotenv
-deepeval
+deepeval>=4.3
+langchain-google-genai

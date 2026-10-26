@@ -30,7 +30,7 @@ def triage(results_path: str) -> str:
     result = app.invoke(
         {"messages": [SYSTEM, HumanMessage(f"Triage the failures under: {results_path}")]}
     )
-    return result["messages"][-1].content
+    return result["messages"][-1].text
 
 
 def print_triage(results_path: str) -> None:
