@@ -11,7 +11,6 @@ worth saying out loud -
 Run in parallel with:  pytest test_data_driven_parameterized.py -n auto
 """
 import json
-from pathlib import Path
 from utils.paths import DATA_DIR
 
 import pytest

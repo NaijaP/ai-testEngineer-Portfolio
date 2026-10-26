@@ -5,13 +5,11 @@ import pytest
 from playwright.sync_api import Playwright, expect
 
 from pageObjects.login import LoginPage
-from pageObjects.dashboard import DashboardPage
 from utils.apiBaseFramework import APIUtils
 from pathlib import Path
+from utils.paths import DATA_DIR
 
-DATA_FILE = Path(__file__).parents[2] / "data" / "credentials.json"
-
-with open(DATA_FILE) as f:
+with open(DATA_DIR / "credentials.json") as f:
     test_data = json.load(f)
     user_credentials_list = test_data['user_credentials']
 
