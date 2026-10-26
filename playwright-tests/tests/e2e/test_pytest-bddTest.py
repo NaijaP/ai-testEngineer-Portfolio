@@ -5,7 +5,7 @@ from pageObjects.login import LoginPage
 from utils.apiBaseFramework import APIUtils
 
 
-scenarios('features/orderTransaction.feature')
+scenarios('orderTransaction.feature')
 
 @pytest.fixture
 def shared_data():

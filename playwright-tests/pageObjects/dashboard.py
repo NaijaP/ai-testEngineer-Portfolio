@@ -1,4 +1,4 @@
-from ordersHistory import OrdersHistoryPage
+from pageObjects.ordersHistory import OrdersHistoryPage
 
 
 class DashboardPage:

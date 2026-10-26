@@ -9,12 +9,6 @@ def pytest_addoption(parser):
         "--url_name", action="store", default="https://rahulshettyacademy.com/client", help="server selection"
     )
 
-
-@pytest.fixture(scope="session")
-def user_credentials(request):
-    return request.param
-
-
 @pytest.fixture
 def browserInstance(playwright, request):
     browser_name = request.config.getoption("browser_name")

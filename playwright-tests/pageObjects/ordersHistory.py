@@ -1,4 +1,4 @@
-from orderDetails import OrderDetailsPage
+from pageObjects.orderDetails import OrderDetailsPage
 
 
 class OrdersHistoryPage:

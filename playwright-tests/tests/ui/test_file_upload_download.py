@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
+from utils.paths import ASSETS_DIR as ASSETS
 
 ASSETS = Path(__file__).parent / "assets"
 
