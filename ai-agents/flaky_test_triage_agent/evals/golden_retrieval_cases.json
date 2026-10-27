@@ -1,18 +1,30 @@
 [
   {
-    "query": "org.openqa.selenium.StaleElementReferenceException: stale element reference: element is not attached to the page document",
-    "expected_source": "Stale Element Reference"
+    "query": "AssertionError: Locator expected to be visible. Actual value: hidden. Call log: Expect \"to_be_visible\" locator(\"#finish\") with timeout 1500ms, waiting for locator(\"#finish\"), locator resolved to <div id=\"finish\">, unexpected value \"hidden\"",
+    "expected_source": "Playwright assertion timeout - element not yet in expected state"
   },
   {
-    "query": "org.openqa.selenium.ElementClickInterceptedException: element click intercepted, other element would receive the click",
-    "expected_source": "Element Click Intercepted"
+    "query": "playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded. Call log: waiting for get_by_role(\"button\", name=\"ORDERS\")",
+    "expected_source": "Playwright action timeout - element not found or not ready"
   },
   {
-    "query": "session not created: chrome not reachable, remote grid node unavailable",
-    "expected_source": "WebDriver session / browser crash"
+    "query": "playwright._impl._errors.Error: Page.goto: net::ERR_CONNECTION_RESET at https://the-internet.herokuapp.com/login",
+    "expected_source": "Navigation or network error"
   },
   {
-    "query": "org.spockframework.runtime.ConditionNotSatisfiedError: expected status field APPROVED but got DECLINED",
-    "expected_source": "NOT flaky - business assertion failure"
+    "query": "playwright._impl._errors.TargetClosedError: Target page, context or browser has been closed",
+    "expected_source": "Browser, page or context closed unexpectedly"
+  },
+  {
+    "query": "AssertionError: Order total mismatch: expected $325.00 but the application reported $251.00 from line items [50.0, 51.0, 100.0, 50.0]. assert 251.0 == 325.0",
+    "expected_source": "NOT flaky - value mismatch assertion"
+  },
+  {
+    "query": "playwright._impl._errors.Error: strict mode violation: get_by_role(\"button\", name=\"View\") resolved to 3 elements",
+    "expected_source": "NOT flaky - locator or strict mode violation"
+  },
+  {
+    "query": "AssertionError: Login failed: 400 {\"message\":\"Incorrect email or password.\"}",
+    "expected_source": "NOT flaky - application error response"
   }
 ]

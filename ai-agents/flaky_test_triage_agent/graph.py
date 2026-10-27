@@ -17,17 +17,25 @@ PATTERNS_FILE = APP_DIR / "data" / "flaky_patterns.json"
 def _failures_in_file(xml_path: Path) -> list:
     tree = ET.parse(xml_path)
     failures = []
-    for testcase in tree.getroot().findall("testcase"):
+    for testcase in tree.getroot().iter("testcase"):
         failure = testcase.find("failure")
+        if failure is None:
+            failure = testcase.find("error")        # setup/teardown errors use <error>
         if failure is None:
             continue
         message = (failure.get("message") or failure.text or "").strip()
+        message = message.split("Aria snapshot:")[0].strip()   # page content, not the error
+        trace_lines = (failure.text or "").splitlines()
+        failing_code = [
+            line.strip() for line in trace_lines if line.startswith(">") or ".py:" in line
+        ]
         failures.append(
             f"source_file={xml_path.name}\n"
             f"classname={testcase.get('classname')}\n"
             f"test={testcase.get('name')}\n"
-            f"failure_type={failure.get('type')}\n"
-            f"message={message[:600]}"
+            f"failure_type={failure.get('type') or 'n/a'}\n"
+            f"message={message[:600]}\n"
+            f"failing_line={' | '.join(failing_code)[:300]}"
         )
     return failures
 

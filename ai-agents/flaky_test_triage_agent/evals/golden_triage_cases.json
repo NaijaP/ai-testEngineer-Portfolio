@@ -1,6 +1,14 @@
 [
   {
-    "results_path": "sample_failure_fixture.xml",
-    "expected_verdict_contains": "SAFE_TO_RETRY"
+    "results_path": "fixtures/playwright_timing_only.xml",
+    "expected_verdict_contains": "test_dynamic_loading_finishes_in_time: SAFE_TO_RETRY"
+  },
+  {
+    "results_path": "fixtures/playwright_wrong_total_only.xml",
+    "expected_verdict_contains": "test_outstanding_balance_matches_expected_total: NEEDS_HUMAN_REVIEW"
+  },
+  {
+    "results_path": "fixtures/playwright_triage_demo.xml",
+    "expected_verdict_contains": "test_dynamic_loading_finishes_in_time: SAFE_TO_RETRY; test_outstanding_balance_matches_expected_total: NEEDS_HUMAN_REVIEW"
   }
 ]

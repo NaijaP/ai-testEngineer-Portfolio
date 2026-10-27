@@ -1,32 +1,30 @@
 [
   {
-    "title": "Stale Element Reference",
-    "text": "org.openqa.selenium.StaleElementReferenceException - the element was located, but the page re-rendered (often after an ajax update or a page transition) before the test could use it. Re-locating the element and retrying normally succeeds."
+    "title": "Playwright assertion timeout - element not yet in expected state",
+    "text": "AssertionError: Locator expected to be visible (or hidden, enabled, to have text). Actual value: hidden. Call log: Expect 'to_be_visible' locator(...) with timeout 1500ms, waiting for locator, locator resolved to <div>, unexpected value 'hidden'. The element exists but did not reach the expected state within a short assertion timeout, usually a slow page or slow CI runner. A retry normally passes. If the timeout is already generous (10s or more) and the state never arrives, treat it as a real bug."
   },
   {
-    "title": "Element Click Intercepted",
-    "text": "org.openqa.selenium.ElementClickInterceptedException - another element (an overlay, a loading spinner, a modal that hasn't finished animating closed) was on top of the target when the click happened. It usually passes on retry once the overlay is gone."
+    "title": "Playwright action timeout - element not found or not ready",
+    "text": "TimeoutError: Locator.click (or fill, check) Timeout 30000ms exceeded. Call log: waiting for get_by_role(...) or locator(...). The element never appeared or was not actionable in time, often because the page loaded slowly or a previous step did not finish. A retry usually passes after a slow load. If the same locator fails on every run, the locator or the page is broken and a human must look."
   },
   {
-    "title": "Explicit wait / ajax-busy timeout",
-    "text": "A WaitTimeoutException, or an assertion failing inside an explicit wait for an element or for an ajax spinner to clear, where the page just hadn't finished loading. A retry normally succeeds."
+    "title": "Navigation or network error",
+    "text": "Page.goto: net::ERR_CONNECTION_RESET, net::ERR_NAME_NOT_RESOLVED, net::ERR_TIMED_OUT, or a transient 502/503 from the site under test. The environment or network failed, unrelated to what the test checks. A retry usually passes."
   },
   {
-    "title": "WebDriver session / browser crash",
-    "text": "Errors like 'session not created', 'unknown error: unable to determine loading status', 'chrome not reachable', or the remote Selenium grid node dying mid-test."
+    "title": "Browser, page or context closed unexpectedly",
+    "text": "TargetClosedError: Target page, context or browser has been closed. The browser crashed or was shut down mid-test, often from CI resource pressure. A retry usually passes."
   },
   {
-    "title": "Environment network blip",
-    "text": "SocketTimeoutException, connection reset, or a transient 502/503 from a load balancer in front of the QA environment, unrelated to the specific assertion being tested. A retry usually passes."
+    "title": "NOT flaky - value mismatch assertion",
+    "text": "AssertionError comparing real business values: an amount, count, status or text that differs, for example expected $325.00 but the application reported $251.00, assert 251.0 == 325.0. The element was found and the value is stable and wrong. This is a real defect or a wrong expectation. Do not retry."
   },
   {
-    "title": "NOT flaky - business assertion failure",
-    "text": "org.spockframework.runtime.ConditionNotSatisfiedError (or any assertion) where the failure message compares real domain/business values - e.g. a database column value or an API status field - that does not match. This is a real defect or a data problem, not flakiness."
-
-
+    "title": "NOT flaky - locator or strict mode violation",
+    "text": "strict mode violation: a locator resolved to more than one element, or a selector is wrong. This is a bug in the test, and retrying never helps. Do not retry."
   },
   {
-    "title": "NOT flaky - explicit validation/error response",
-    "text": "The application returned a specific, deterministic error - a 4xx with a validation message, a business rule rejection, or a clearly wrong computed value - rather than a timing or infrastructure problem. Do not retry."
+    "title": "NOT flaky - application error response",
+    "text": "The application or API returned a specific deterministic error: a 4xx status, a validation message, Login failed: 400 Incorrect email or password. This is a business rule or bad test data, not a timing problem. Do not retry."
   }
 ]
