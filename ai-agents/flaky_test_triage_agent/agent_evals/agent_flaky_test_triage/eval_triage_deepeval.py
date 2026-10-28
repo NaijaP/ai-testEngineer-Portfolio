@@ -49,7 +49,7 @@ def build_test_cases():
     cases = json.loads((EVALS_DIR / "golden_triage_cases.json").read_text())
     test_cases = []
     for case in cases:
-        results_path = str(APP_DIR / case["results_path"])
+        results_path = str(EVALS_DIR / case["results_path"])
         output = triage(results_path)
         test_cases.append(
             LLMTestCase(

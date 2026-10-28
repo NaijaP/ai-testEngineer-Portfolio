@@ -52,8 +52,9 @@ if __name__ == "__main__":
         nargs="?",
         help="A test-results directory (or single XML file) from a run you just did locally.",
     )
-    parser.add_argument("--demo", action="store_true", help="Run the built-in demo fixture.")
+    parser.add_argument("results_path", help="Path to a pytest XML report (or a folder of them).")
     args = parser.parse_args()
+    print_triage(args.results_path)
 
     if args.demo or not args.results_path:
         print("=== Demo: synthetic Selenium flake fixture - expected SAFE_TO_RETRY ===")

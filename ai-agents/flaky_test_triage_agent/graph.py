@@ -69,8 +69,8 @@ _pattern_documents = [
 
 flaky_pattern_store = FaissVectorStore(
     persist_dir=str(APP_DIR / "flaky_patterns_store"),
-    chunk_size=400,
-    chunk_overlap=40,
+    chunk_size=800,
+    chunk_overlap=80,
 )
 flaky_pattern_store.build_from_documents(_pattern_documents)
 
