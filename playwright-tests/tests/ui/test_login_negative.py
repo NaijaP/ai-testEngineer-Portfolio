@@ -2,7 +2,6 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from pageObjects.login import LoginPage
-from utils.credentials import invalid_user
 from utils.credentials import invalid_user, valid_user
 
 
@@ -26,7 +25,6 @@ def test_wrong_password_shows_error(page: Page):
     (valid_user()["userEmail"], "", "*Password is required"),
     ("", valid_user()["userPassword"], "*Email is required"),
 ], ids=["both-empty", "password-empty", "email-empty"])
-
 def test_empty_fields_show_validation(page: Page, email, password, expected_error):
     login_page = LoginPage(page)
     login_page.navigate()
