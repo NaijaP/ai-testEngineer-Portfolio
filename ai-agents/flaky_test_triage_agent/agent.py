@@ -7,7 +7,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from .graph import app
 
 APP_DIR = Path(__file__).parent
-DEMO_FIXTURE = str(APP_DIR / "sample_failure_fixture.xml")
+DEMO_FIXTURE = str(APP_DIR / "fixtures" / "playwright_triage_demo.xml")
 
 SYSTEM = SystemMessage(
     "You triage failed automated tests for an automated UI/API test suite. Given a "
@@ -15,9 +15,15 @@ SYSTEM = SystemMessage(
     "parse_failures_from_report to see every real failure in that run, then call "
     "search_known_flaky_patterns once per failure using its failure_type/message as the "
     "query. For each failure, identify it by classname + test name and output one of:\n"
-    "  SAFE_TO_RETRY (matched pattern: <pattern name>) - <one line why>\n"
-    "  NEEDS_HUMAN_REVIEW (reason: <one line why>) - flag it, do not suggest retrying it\n"
-    "Never mark something SAFE_TO_RETRY unless a retrieved pattern actually matches - a "
+       "For each failure, output exactly one block like this, with a blank line between blocks:\n"
+    "[SAFE_TO_RETRY] <test name>\n"
+    "  Module:  <classname>\n"
+    "  Pattern: <title of the matched pattern>\n"
+    "  Why:     <one short line>\n"
+    "or, when you are not sure or it is a real bug:\n"
+    "[NEEDS_HUMAN_REVIEW] <test name>\n"
+    "  Module:  <classname>\n"
+    "  Reason:  <one short line>\n"    "Never mark something SAFE_TO_RETRY unless a retrieved pattern actually matches - a "
     "failure comparing real business/domain values (DB fields, API responses, status "
     "codes) that don't match expectations is a real bug, not a flake, even if you don't "
     "recognize the specific test. End with a one-line summary: how many SAFE_TO_RETRY vs "

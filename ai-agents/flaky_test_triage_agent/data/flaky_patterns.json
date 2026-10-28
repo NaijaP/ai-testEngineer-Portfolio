@@ -5,7 +5,7 @@
   },
   {
     "title": "Playwright action timeout - element not found or not ready",
-    "text": "TimeoutError: Locator.click (or fill, check) Timeout 30000ms exceeded. Call log: waiting for get_by_role(...) or locator(...). The element never appeared or was not actionable in time, often because the page loaded slowly or a previous step did not finish. A retry usually passes after a slow load. If the same locator fails on every run, the locator or the page is broken and a human must look."
+    "text": "TimeoutError: Locator.click (or fill, check) Timeout 30000ms exceeded. waiting for get_by_role(...) or locator(...). Either the page was slow, or an earlier step silently failed (for example a rejected login, so the next page never appeared). Retry once. If it times out again on the same locator, it is a real bug: escalate."
   },
   {
     "title": "Navigation or network error",
@@ -26,5 +26,9 @@
   {
     "title": "NOT flaky - application error response",
     "text": "The application or API returned a specific deterministic error: a 4xx status, a validation message, Login failed: 400 Incorrect email or password. This is a business rule or bad test data, not a timing problem. Do not retry."
+  },
+  {
+  "title": "NOT flaky - error in the test code itself",
+  "text": "A Python error raised by the test or its helpers: NameError, FileNotFoundError, ImportError, AttributeError, TypeError, KeyError. Examples: name 'target' is not defined, No such file or directory for an asset path. The code or its test data is wrong, so every run fails the same way. Do not retry."
   }
 ]
