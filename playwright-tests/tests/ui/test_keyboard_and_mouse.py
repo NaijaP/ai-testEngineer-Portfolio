@@ -9,7 +9,7 @@ Interview point: know which level of API to use.
   * page.keyboard.*        - page-level, for modifier combos and shortcuts
   * page.mouse.*           - raw coordinates, last resort
 
-test_MoreValidations.py already covers hover and dialog-on-click; this file adds the
+test_more_validations.py already covers hover and dialog-on-click; this file adds the
 keyboard and the non-left-click mouse paths.
 """
 import pytest
@@ -32,16 +32,20 @@ def test_single_key_press(page: Page):
     target.press("Space")
     expect(page.locator("#result")).to_have_text("You entered: SPACE")
 
-
 @pytest.mark.ui
 def test_fill_skips_key_events_but_type_does_not(page: Page):
-    # MISSING: lines 38-45 of the original were not visible in the screenshots.
-    # Paste them here (they should set up the page and `target` used below).
+    page.goto(f"{BASE}/key_presses")
+    target = page.locator("#target")
+    result = page.locator("#result")
+
+    # fill() sets the value in one go - the page's keyup listener never fires
+    target.fill("abc")
+    expect(target).to_have_value("abc")
+    expect(result).to_have_text("")
 
     # press_sequentially() sends a real keydown/keyup per character.
     target.press_sequentially("xyz")
-    expect(page.locator("#result")).to_have_text("You entered: Z")
-
+    expect(result).to_have_text("You entered: Z")
 
 @pytest.mark.ui
 def test_modifier_combination(page: Page):

@@ -1,16 +1,11 @@
 """Network interception: mock, modify, block, observe.
-
-Interview point: page.route() gives you four distinct moves and they are often
-confused in interviews -
+page.route() gives you four distinct moves and they are often
+confused -
   route.fulfill()   - answer the request yourself; the server is never hit (mocking)
   route.fallback()/
   route.continue_() - let it through, optionally with a changed url/headers/body
   route.abort()     - fail the request, which is how you simulate a dead dependency
 and separately page.on("request"/"response") *observes* without intercepting.
-
-test_Network1.py / test_Network2.py already cover fulfill and continue_ against the
-rahulshettyacademy app. This file isolates the remaining moves and keeps them
-backend-independent so the assertions cannot drift with someone else's test data.
 """
 import pytest
 from playwright.sync_api import Page, expect
@@ -51,14 +46,13 @@ def test_simulate_server_error(page: Page):
 def test_modify_a_real_response_body(page: Page):
     def rewrite(route):
         response = route.fetch()           # fetch the genuine response first
-        body = response.text().replace("A/B Test", "Intercepted Heading")
+        body = response.text().replace("Powered by", "Intercepted by")
         route.fulfill(response=response, body=body)
 
     page.route(f"{BASE}/abtest", rewrite)
     page.goto(f"{BASE}/abtest")
-    # contain, not have: the real heading is "A/B Test Variation 1" / "No A/B Test",
-    # so only the substring we rewrote is predictable.
-    expect(page.locator("h3")).to_contain_text("Intercepted Heading")
+    # The page's own script rewrites the h3 heading at runtime, so check a static text instead
+    expect(page.get_by_text("Intercepted by")).to_be_visible()
 
 
 @pytest.mark.api

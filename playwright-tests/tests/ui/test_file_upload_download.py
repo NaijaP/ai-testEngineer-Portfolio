@@ -1,6 +1,6 @@
 """File upload and download.
 
-Interview point: never try to drive the OS file picker. Upload by setting the
+Never try to drive the OS file picker. Upload by setting the
 input's files directly (set_input_files), and capture downloads with the
 expect_download() event instead of polling the filesystem.
 """
@@ -9,8 +9,6 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 from utils.paths import ASSETS_DIR as ASSETS
-
-ASSETS = Path(__file__).parent / "assets"
 
 
 @pytest.mark.ui

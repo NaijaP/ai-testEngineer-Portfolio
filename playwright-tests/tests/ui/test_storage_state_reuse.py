@@ -5,7 +5,7 @@ cost in every test?". Log in once, dump cookies + localStorage with
 context.storage_state(), and hand that file to every later new_context(). It also
 keeps tests independent, because each context still gets its own browser state.
 
-test_Network2.py uses add_init_script() to seed a localStorage token, which is the
+test_network2.py uses add_init_script() to seed a localStorage token, which is the
 other technique - useful when you can mint a token out of band and want to skip the
 login UI entirely. storage_state is the one to reach for when login must be real.
 """

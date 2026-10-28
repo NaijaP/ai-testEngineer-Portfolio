@@ -6,8 +6,8 @@ cannot fix it.
 """
 import pytest
 from playwright.sync_api import Page
-
 from utils.credentials import invalid_user
+
 
 
 @pytest.mark.ui

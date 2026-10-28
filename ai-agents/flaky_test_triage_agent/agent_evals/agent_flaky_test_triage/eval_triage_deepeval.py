@@ -24,8 +24,6 @@ from flaky_test_triage_agent.agent_for_flakyTest_triage import triage
 from shared.deepeval_judge import LLMJudge
 
 EVALS_DIR = Path(__file__).parent
-APP_DIR = EVALS_DIR.parent
-
 
 verdict_correctness = GEval(
     name="TriageVerdictCorrectness",

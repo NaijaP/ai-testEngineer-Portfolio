@@ -1,16 +1,16 @@
 Feature: Order Transaction
-    Tests related to Order Transactions
+  As a registered customer
+  I want to see my placed order in my order history
+  So that I can confirm it was recorded
 
+  Scenario Outline: A placed order shows its confirmation in the order details
+    Given a registered customer <email> with an existing order
+    And the customer is on the login page
+    When the customer logs in
+    And opens the orders page
+    And opens the order details
+    Then the order confirmation message is displayed
 
-  Scenario Outline: Verify Order success message shown in details page
-    Given place the item order with <username> and <password>
-    And the user is on landing page
-    When I login to portal with <username> and <password>
-    And navigate to orders page
-    And select the orderId
-    Then order message is successfully displayed
     Examples:
-      | username              | password    |
-      | rahulshetty@gmail.com | Iamking@000 |
-
-
+      | email                     |
+      | naijaplaywright@gmail.com |

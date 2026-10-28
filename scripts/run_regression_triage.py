@@ -16,8 +16,7 @@ PW_DIR = ROOT / "playwright-tests"
 AGENT_DIR = ROOT / "ai-agents"
 REPORT = PW_DIR / "reports" / "results.xml"
 RETRY_REPORT = PW_DIR / "reports" / "results_retry.xml"
-AGENT_MODULE = "flaky_test_triage_agent.agent"   # change if you renamed agent_for_flakyTest_triage.py
-
+AGENT_MODULE = "flaky_test_triage_agent.agent_for_flakyTest_triage"
 
 def venv_python(venv_dir: Path) -> Path:
     return venv_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -39,7 +38,7 @@ def read_outcomes(xml_path: Path) -> dict:
 
 def pytest_id(classname: str, name: str) -> str:
     # tests.network.test_Network1 + test_Network_1[chromium]
-    #   -> tests/network/test_Network1.py::test_Network_1[chromium]
+    #   -> tests/network/test_network1.py::test_Network_1[chromium]
     return classname.replace(".", "/") + ".py::" + name
 
 
