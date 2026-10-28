@@ -46,15 +46,15 @@ playwright-tests/
 |---|---|
 | `tests/e2e/test_framework_web_api.py` | End-to-end: create an order via API, verify it in the UI using page objects; data-driven from `credentials.json` |
 | `tests/e2e/test_web_api.py` | Same flow written without page objects |
-| `tests/e2e/test_pytest-bddTest.py` | BDD step definitions for `orderTransaction.feature` |
-| `tests/network/test_Network1.py` | Mock the orders API response (`route.fulfill`) |
-| `tests/network/test_Network2.py` | Modify a request (`route.continue_`) and inject a login token into localStorage |
+| `tests/e2e/test_pytest_bdd_test.py` | BDD step definitions for `orderTransaction.feature` |
+| `tests/network/test_network1.py` | Mock the orders API response (`route.fulfill`) |
+| `tests/network/test_network2.py` | Modify a request (`route.continue_`) and inject a login token into localStorage |
 | `tests/network/test_network_mocking.py` | Mock, modify, block and observe network traffic |
 | `tests/ui/test_data_driven_parameterized.py` | Data-driven tests with `@pytest.mark.parametrize` |
 | `tests/ui/test_storage_state_reuse.py` | Log in once and reuse the session with `storage_state` |
 | `tests/ui/test_playwrightBasics.py` | Browser launch, core locators, Firefox |
-| `tests/ui/test_UIValidations_1.py` | Add items to cart, child window handling |
-| `tests/ui/test_MoreValidations.py` | Hide/show, dialogs, hover, iframes, web tables |
+| `tests/ui/test_ui_validations_1.py` | Add items to cart, child window handling |
+| `tests/ui/test_more_validations.py` | Hide/show, dialogs, hover, iframes, web tables |
 | `tests/ui/test_web_first_assertions.py` | Auto-waiting `expect()` vs manual waits |
 | `tests/ui/test_iframes.py` | iframes and nested frames |
 | `tests/ui/test_shadow_dom.py` | Shadow DOM locators |

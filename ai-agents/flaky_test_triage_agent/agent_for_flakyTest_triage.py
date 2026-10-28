@@ -4,10 +4,9 @@ from pathlib import Path
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from .graph import app
+from .graph_for_flakyTest_triage import app
 
 APP_DIR = Path(__file__).parent
-DEMO_FIXTURE = str(APP_DIR / "fixtures" / "playwright_triage_demo.xml")
 
 SYSTEM = SystemMessage(
     "You triage failed automated tests for an automated UI/API test suite. Given a "

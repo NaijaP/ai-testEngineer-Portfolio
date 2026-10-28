@@ -1,4 +1,5 @@
 from playwright.sync_api import Playwright
+from utils.credentials import valid_user
 
 ordersPayLoad = {"orders": [{"country": "India", "productOrderedId": "6960eae1c941646b7a8b3ed3"}]}
 
@@ -6,10 +7,10 @@ ordersPayLoad = {"orders": [{"country": "India", "productOrderedId": "6960eae1c9
 class APIUtils:
 
     def getToken(self, playwright: Playwright):
-
+        user = valid_user()
         api_request_context = playwright.request.new_context(base_url="https://rahulshettyacademy.com")
         response = api_request_context.post("/api/ecom/auth/login",
-                                            data={"userEmail":"naijaplaywright@gmail.com", "userPassword": "IamKing@000"})
+                                            data={"userEmail": user["userEmail"], "userPassword": user["userPassword"]})
         assert response.ok, f"Login failed: {response.status} {response.text()}"
         print(response.json())
         responseBody = response.json()

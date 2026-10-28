@@ -1,10 +1,10 @@
 """Shadow DOM.
 
-Interview point: Playwright locators pierce *open* shadow roots automatically, so
-the Selenium ritual of walking .shadow_root level by level is unnecessary. Two
-things still do not pierce: CSS that crosses the boundary explicitly (there is no
-need for it) and XPath, which cannot see into a shadow root at all. Closed shadow
-roots need page.evaluate().
+A web component can hide its inner structure in a shadow root, a sealed box inside the page.
+Ordinary page scripts and selectors don’t see inside it.
+This page has a custom element, <my-paragraph>, with its own hidden inside.
+
+The file’s point: Playwright can reach into open shadow roots with plain CSS or text locators, which in Selenium takes extra steps.
 """
 import pytest
 from playwright.sync_api import Page, expect
@@ -32,8 +32,8 @@ def test_xpath_cannot_see_into_shadow_dom(page: Page):
     """The failure mode worth knowing: the same element is findable by CSS, not XPath."""
     page.goto("https://the-internet.herokuapp.com/shadowdom")
 
-    assert page.locator("my-paragraph ul li").count() == 2
-    assert page.locator("xpath=//my-paragraph//ul/li").count() == 0
+    assert page.locator("my-paragraph slot").count() >= 1  # CSS reaches into the open shadow root
+    assert page.locator("xpath=//my-paragraph//slot").count() == 0  # XPath cannot
 
 
 @pytest.mark.ui

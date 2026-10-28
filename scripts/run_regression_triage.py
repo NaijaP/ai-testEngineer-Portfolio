@@ -16,8 +16,7 @@ PW_DIR = ROOT / "playwright-tests"
 AGENT_DIR = ROOT / "ai-agents"
 REPORT = PW_DIR / "reports" / "results.xml"
 RETRY_REPORT = PW_DIR / "reports" / "results_retry.xml"
-AGENT_MODULE = "flaky_test_triage_agent.agent"   # change if you renamed agent.py
-
+AGENT_MODULE = "flaky_test_triage_agent.agent_for_flakyTest_triage"
 
 def venv_python(venv_dir: Path) -> Path:
     return venv_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -39,7 +38,7 @@ def read_outcomes(xml_path: Path) -> dict:
 
 def pytest_id(classname: str, name: str) -> str:
     # tests.network.test_Network1 + test_Network_1[chromium]
-    #   -> tests/network/test_Network1.py::test_Network_1[chromium]
+    #   -> tests/network/test_network1.py::test_Network_1[chromium]
     return classname.replace(".", "/") + ".py::" + name
 
 
@@ -101,14 +100,14 @@ def main() -> int:
 
     print("\n=== 4. Final decision ===")
     print(f"FLAKY - failed first, passed on retry ({len(flaky)})")
-    for _, name in flaky:
-        print(f"   - {name}")
-    print(f"REAL BUG - agent said safe, but it failed again ({len(real_after_retry)})")
-    for _, name in real_after_retry:
-        print(f"   - {name}")
-    print(f"NEEDS HUMAN REVIEW - agent flagged it ({len(human_review)})")
-    for _, name in human_review:
-        print(f"   - {name}")
+    for classname, name in flaky:
+        print(f"   - {pytest_id(classname, name)}")
+    print(f"NEEDS HUMAN REVIEW - safe to retry, but failed again ({len(real_after_retry)})")
+    for classname, name in real_after_retry:
+        print(f"   - {pytest_id(classname, name)}")
+    print(f"NEEDS HUMAN REVIEW - flagged by the agent ({len(human_review)})")
+    for classname, name in human_review:
+        print(f"   - {pytest_id(classname, name)}")
 
     # The regression only counts as green when every failure was flaky and passed on retry.
     return 0 if not real_after_retry and not human_review else 1
