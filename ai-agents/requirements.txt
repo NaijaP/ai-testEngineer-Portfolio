@@ -1,0 +1,11 @@
+langchain-anthropic
+# langchain-openai  # uncomment once using an OpenAI key
+langchain-core
+langchain-community
+langchain-text-splitters
+langgraph
+sentence-transformers
+faiss-cpu
+python-dotenv
+deepeval>=4.3
+langchain-google-genai

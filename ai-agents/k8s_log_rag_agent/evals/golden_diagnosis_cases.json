@@ -1,0 +1,10 @@
+[
+  {
+    "query": "our container just won't come up and kubectl shows it's failing to grab its image",
+    "expected_answer_contains": "registry"
+  },
+  {
+    "query": "why does my sourdough starter smell like nail polish remover",
+    "expected_answer_contains": "No runbook covers this issue"
+  }
+]

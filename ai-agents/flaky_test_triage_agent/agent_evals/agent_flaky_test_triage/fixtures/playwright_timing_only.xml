@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="4" time="13.958" timestamp="2026-10-26T12:58:28.261452+01:00" hostname="fixture">
+  <testcase classname="tests.triage_demo.test_dynamic_loading_flaky" name="test_dynamic_loading_finishes_in_time[chromium]" time="7.049">
+    <failure message="AssertionError: Locator expected to be visible&#10;Actual value: hidden &#10;Call log:&#10;  - Expect &quot;to_be_visible&quot; locator(&quot;#finish&quot;) with timeout 1500ms&#10;  - waiting for locator(&quot;#finish&quot;)&#10;    15 × locator resolved to &lt;div id=&quot;finish&quot;&gt;…&lt;/div&gt;&#10;       - unexpected value &quot;hidden&quot;">page = &lt;Page url='https://the-internet.herokuapp.com/dynamic_loading/1'&gt;
+
+    @pytest.mark.ui
+    @pytest.mark.triage_demo
+    def test_dynamic_loading_finishes_in_time(page: Page):
+        page.goto(f"{BASE}/dynamic_loading/1")
+        page.get_by_role("button", name="Start").click()
+
+        # Too short on purpose: the element needs ~5s, this waits 1.5s.
+&gt;       expect(page.locator("#finish")).to_be_visible(timeout=1500)
+E       AssertionError: Locator expected to be visible
+E       Actual value: hidden
+E       Call log:
+E         - Expect "to_be_visible" locator("#finish") with timeout 1500ms
+E         - waiting for locator("#finish")
+E           15 × locator resolved to &lt;div id="finish"&gt;…&lt;/div&gt;
+E              - unexpected value "hidden"
+
+tests\triage_demo\test_dynamic_loading_flaky.py:29: AssertionError</failure>
+  </testcase>
+    <testcase classname="tests.triage_demo.test_order_amount_assertion" name="test_every_line_item_is_a_positive_amount[chromium]" time="1.998" />
+</testsuite></testsuites>
