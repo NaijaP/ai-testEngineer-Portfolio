@@ -3,6 +3,7 @@ from playwright.sync_api import Page, expect
 
 from pageObjects.login import LoginPage
 from utils.credentials import invalid_user
+from utils.credentials import invalid_user, valid_user
 
 
 @pytest.mark.ui
@@ -22,8 +23,8 @@ def test_wrong_password_shows_error(page: Page):
 @pytest.mark.ui
 @pytest.mark.parametrize("email, password, expected_error", [
     ("", "", "*Email is required"),
-    ("naijaplaywright@gmail.com", "", "*Password is required"),
-    ("", "IamKing@000", "*Email is required"),
+    (valid_user()["userEmail"], "", "*Password is required"),
+    ("", valid_user()["userPassword"], "*Email is required"),
 ], ids=["both-empty", "password-empty", "email-empty"])
 
 def test_empty_fields_show_validation(page: Page, email, password, expected_error):
