@@ -49,12 +49,11 @@ def test_products_search_no_match(api):
         assert response.json()["products"] == []
         assert response.json()["total"] == 0
 
-"""DummyJSON only pretends to save changes. 
+#DummyJSON only pretends to save changes.
 #It answers as if the product was created, updated or deleted, but nothing is stored. 
 # That means you can’t fetch the new product afterwards to check it exists. 
 # Here you can only check the response, 
 #which is why the update and delete use product 1, an existing id.
-"""
 
 @pytest.mark.api
 def test_product_create_update_delete(api):
@@ -88,3 +87,4 @@ def test_product_invalid_id(api, product_id):
     # ids that make no sense must not return a product (any 4xx is acceptable)
     response = api.get(f"/products/{product_id}")
     assert 400 <= response.status < 500
+
