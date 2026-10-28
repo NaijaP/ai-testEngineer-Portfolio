@@ -2,7 +2,7 @@ import json
 import sys
 from pathlib import Path
 
-from flaky_test_triage_agent.graph import flaky_pattern_store
+from flaky_test_triage_agent.graph_for_flakyTest_triage import flaky_pattern_store
 
 EVALS_DIR = Path(__file__).parent
 

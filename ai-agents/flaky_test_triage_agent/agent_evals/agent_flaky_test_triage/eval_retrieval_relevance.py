@@ -28,7 +28,7 @@ from pathlib import Path
 from deepeval.metrics import ContextualRelevancyMetric
 from deepeval.test_case import LLMTestCase
 
-from flaky_test_triage_agent.graph import flaky_pattern_store
+from flaky_test_triage_agent.graph_for_flakyTest_triage import flaky_pattern_store
 from shared.deepeval_judge import LLMJudge
 
 EVALS_DIR = Path(__file__).parent

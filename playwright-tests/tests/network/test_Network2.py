@@ -3,6 +3,7 @@ import time
 from playwright.sync_api import Page, Playwright, expect
 
 from utils.apiBase import APIUtils
+from utils.credentials import valid_user
 
 
 #-> api call from the browser-> api call contact server return back response to browser-> browser use response to generate html
@@ -15,8 +16,9 @@ def interceptRequest(route):
 def test_Network_2(page: Page):
     page.goto("https://rahulshettyacademy.com/client")
     page.route("https://rahulshettyacademy.com/api/ecom/order/get-orders-details?id=*",interceptRequest)
-    page.get_by_placeholder("email@example.com").fill("rahulshetty@gmail.com")
-    page.get_by_placeholder("enter your passsword").fill("Iamking@000")
+    user = valid_user()
+    page.get_by_placeholder("email@example.com").fill(user["userEmail"])
+    page.get_by_placeholder("enter your passsword").fill(user["userPassword"])
     page.get_by_role("button", name="Login").click()
     page.get_by_role("button", name="ORDERS").click()
     page.get_by_role("button", name="View").first.click()

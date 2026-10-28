@@ -126,15 +126,15 @@ spot would go unnoticed. It is acceptable here because the judge grades against 
 | `agent_evals/agent_flaky_test_triage/eval_triage_deepeval.py` | The eval: runs the agent on each golden case, then judges the output |
 | `agent_evals/agent_flaky_test_triage/golden_triage_cases.json` | The answer key: `results_path` (input) and `expected_verdict_contains` (expected output) |
 | `agent_evals/agent_flaky_test_triage/fixtures/*.xml` | Frozen pytest XML reports used as the input. Never edited, only added to |
-| `agent.py` | `triage()`: sends the system prompt and the path into the graph |
-| `graph.py` | The LangGraph loop, the two tools, the FAISS pattern store, the model |
+| `agent_for_flakyTest_triage.py` | `triage()`: sends the system prompt and the path into the graph |
+| `graph_for_flakyTest_triage.py` | The LangGraph loop, the two tools, the FAISS pattern store, the model |
 | `data/flaky_patterns.json` | The agent's knowledge: failure patterns and whether to retry |
 | `shared/llm.py` | One place that decides which model is used |
 | `shared/deepeval_judge.py` | Wraps that model so DeepEval can use it as the judge |
 
 ## Good to know
 
-- `DEMO_FIXTURE` in `agent.py` is only used by `python -m flaky_test_triage_agent.agent --demo`.
+- `DEMO_FIXTURE` in `agent_for_flakyTest_triage.py` is only used by `python -m flaky_test_triage_agent.agent --demo`.
   The eval takes its path from the golden file instead.
 - The model is not deterministic and Gemini ignores `temperature`, so run the eval more than once
   before trusting a result.

@@ -20,7 +20,7 @@ from deepeval import assert_test
 from deepeval.metrics import GEval
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 
-from flaky_test_triage_agent.agent import triage
+from flaky_test_triage_agent.agent_for_flakyTest_triage import triage
 from shared.deepeval_judge import LLMJudge
 
 EVALS_DIR = Path(__file__).parent
