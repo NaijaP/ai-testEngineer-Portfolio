@@ -1,8 +1,9 @@
 # Project Structure
 
 Python + Playwright + pytest test automation framework for
-[rahulshettyacademy.com](https://rahulshettyacademy.com/client) (e-commerce app with a REST API)
-and [the-internet.herokuapp.com](https://the-internet.herokuapp.com) (UI practice cases).
+[rahulshettyacademy.com](https://rahulshettyacademy.com/client) (e-commerce app with a REST API),
+[the-internet.herokuapp.com](https://the-internet.herokuapp.com) (UI practice cases) and
+[dummyjson.com](https://dummyjson.com) (API tests).
 
 ## Folder layout
 
@@ -21,10 +22,11 @@ playwright-tests/
 ├── utils/
 │   ├── apiBase.py           API helper: login + create order (fixed test user)
 │   ├── apiBaseFramework.py  API helper: same, with the user passed in
+│   ├── credentials.py       valid_user(), invalid_user(), user_by_email() - reads credentials.json
 │   └── paths.py             ROOT_DIR, DATA_DIR, ASSETS_DIR - one place for file paths
 │
 ├── data/                    Test data as JSON
-│   ├── credentials.json     Users for the e-commerce app
+│   ├── credentials.json     Valid users and the invalid_user (wrong password) for the e-commerce app
 │   └── login_cases.json     Login scenarios for the data-driven test
 │
 ├── features/                BDD feature files (Gherkin)
@@ -34,6 +36,7 @@ playwright-tests/
 │   └── upload_sample.txt
 │
 └── tests/
+    ├── api/                 Pure API tests against dummyjson.com (no browser)
     ├── e2e/                 API sets up the data, UI verifies it (incl. BDD)
     ├── network/             Browser tests that mock or intercept requests
     ├── ui/                  Browser UI tests
@@ -44,12 +47,16 @@ playwright-tests/
 
 | File | What it covers |
 |---|---|
+| `tests/api/test_dummyjson_auth.py` | Login, token, protected endpoint, 401 without a token |
+| `tests/api/test_dummyjson_products.py` | Pagination, search, create/update/delete, 404 and invalid ids |
+| `tests/api/test_dummyjson_cart.py` | Login, look up a product, add it to a cart, check the totals |
 | `tests/e2e/test_framework_web_api.py` | End-to-end: create an order via API, verify it in the UI using page objects; data-driven from `credentials.json` |
 | `tests/e2e/test_web_api.py` | Same flow written without page objects |
-| `tests/e2e/test_pytest_bdd_test.py` | BDD step definitions for `orderTransaction.feature` |
+| `tests/e2e/test_pytest_bdd_test.py` | BDD step definitions for `orderTransaction.feature` (Scenario Outline with Examples) |
 | `tests/network/test_network1.py` | Mock the orders API response (`route.fulfill`) |
 | `tests/network/test_network2.py` | Modify a request (`route.continue_`) and inject a login token into localStorage |
 | `tests/network/test_network_mocking.py` | Mock, modify, block and observe network traffic |
+| `tests/ui/test_login_negative.py` | Wrong password and empty fields show errors |
 | `tests/ui/test_data_driven_parameterized.py` | Data-driven tests with `@pytest.mark.parametrize` |
 | `tests/ui/test_storage_state_reuse.py` | Log in once and reuse the session with `storage_state` |
 | `tests/ui/test_playwrightBasics.py` | Browser launch, core locators, Firefox |
@@ -65,6 +72,7 @@ playwright-tests/
 | `tests/ui/test_file_upload_download.py` | File upload and download |
 | `tests/triage_demo/test_dynamic_loading_flaky.py` | **Fails on purpose** (timing) - input for the failure-triage agent |
 | `tests/triage_demo/test_order_amount_assertion.py` | **Fails on purpose** (wrong data) - input for the failure-triage agent |
+| `tests/triage_demo/test_login_wrong_password.py` | **Fails on purpose** (wrong password, then the next step times out) - looks like a slow page, but a retry cannot fix it |
 
 ## Key concepts
 
@@ -72,10 +80,17 @@ playwright-tests/
   returns the next page object, so tests read like the user journey.
 - **API + UI** - test data (orders) is created through the API, then verified in the UI.
   Faster and more reliable than clicking through checkout.
-- **Fixtures** (`conftest.py`) - `browserInstance` launches the browser and closes it after
-  the test; `--browser_name` and `--url_name` are custom command-line options.
-- **Data-driven** - test data lives in JSON files and is fed in with `parametrize`.
+- **API-only tests** - `playwright.request.new_context(...)` gives an HTTP client with no
+  browser. The DummyJSON tests use it for auth, pagination, search and negative cases.
+- **Fixtures** - most tests use Playwright's built-in `page` fixture. `conftest.py` adds a custom
+  `browserInstance` (launches the browser, closes it after the test), used by the framework
+  e2e and BDD tests. `--browser_name` and `--url_name` are custom command-line options and
+  only affect tests that use `browserInstance`.
+- **Credentials in one place** - `data/credentials.json` is read through `utils/credentials.py`;
+  no test contains a password.
+- **Data-driven** - test data lives in JSON files or `parametrize` lists.
 - **BDD** - pytest-bdd scenarios reuse the same page objects and API helpers.
+- **Markers** - `ui`, `api`, `smoke`, `triage_demo` (declared in `pytest.ini`).
 
 ## Paths and imports
 
@@ -96,10 +111,14 @@ pip install -r requirements.txt
 playwright install
 
 pytest                                        # all tests in tests/
-pytest tests/e2e                              # one folder
+pytest tests/api -v                           # API tests only
 pytest tests/e2e/test_framework_web_api.py    # one file
 pytest -m smoke                               # tests marked smoke
+pytest -m "not triage_demo"                   # skip the tests that fail on purpose
+pytest -o addopts=""                          # headless (clears --headed --slowmo from pytest.ini)
 pytest -n 3                                   # 3 parallel workers
-pytest --browser_name firefox                 # custom browser option
+pytest --browser_name firefox                 # custom browser option (browserInstance tests)
 pytest --html=report.html                     # HTML report
 ```
+
+The AI triage flow (`scripts/run_regression_triage.py`) is described in the root `README.md`.
