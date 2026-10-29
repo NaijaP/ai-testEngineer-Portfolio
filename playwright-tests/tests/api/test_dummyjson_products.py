@@ -27,36 +27,37 @@ def test_products_pagination(api):
     # no id may appear on both pages, otherwise page 2 is repeating page 1
     assert first_ids.isdisjoint(second_ids), "page 2 repeats items from page 1"
 
+
 @pytest.mark.api
 def test_products_search(api):
-        # search for products whose title or description matches "phone"
-        body = api.get("/products/search", params={"q": "phone"}).json()
+    # search for products whose title or description matches "phone"
+    body = api.get("/products/search", params={"q": "phone"}).json()
 
-        # the search should find something, and "total" should match the list we got
-        assert body["total"] > 0
-        assert len(body["products"]) > 0
+    # the search should find something, and "total" should match the list we got
+    assert body["total"] > 0
+    assert len(body["products"]) > 0
 
-        # every product returned must mention "phone" somewhere (title, description or category)
-        for product in body["products"]:
-            text = f'{product["title"]} {product["description"]} {product["category"]}'.lower()
-            assert "phone" in text, f'{product["title"]} does not match "phone"'
+    # every product returned must mention "phone" somewhere (title, description or category)
+    for product in body["products"]:
+        text = f'{product["title"]} {product["description"]} {product["category"]}'.lower()
+        assert "phone" in text, f'{product["title"]} does not match "phone"'
+
 
 @pytest.mark.api
 def test_products_search_no_match(api):
-        # a nonsense word should return an empty list, not an error
-        response = api.get("/products/search", params={"q": "zzzxxqq"})
-        assert response.status == 200
-        assert response.json()["products"] == []
-        assert response.json()["total"] == 0
+    # a nonsense word should return an empty list, not an error
+    response = api.get("/products/search", params={"q": "zzzxxqq"})
+    assert response.status == 200
+    assert response.json()["products"] == []
+    assert response.json()["total"] == 0
 
-#DummyJSON only pretends to save changes.
-#It answers as if the product was created, updated or deleted, but nothing is stored. 
-# That means you can’t fetch the new product afterwards to check it exists. 
-# Here you can only check the response, 
-#which is why the update and delete use product 1, an existing id.
 
 @pytest.mark.api
 def test_product_create_update_delete(api):
+    # DummyJSON only pretends to save changes: it answers as if the product was
+    # created, updated or deleted, but nothing is stored. So we can only check the
+    # response, and update/delete use product 1, an existing id.
+
     # 1. create a product: the API answers 201 and gives it a new id
     created = api.post("/products/add", data={"title": "Test Phone", "price": 199})
     assert created.status == 201
@@ -73,6 +74,7 @@ def test_product_create_update_delete(api):
     assert deleted.json()["isDeleted"] is True
     assert "deletedOn" in deleted.json()
 
+
 @pytest.mark.api
 def test_product_not_found(api):
     # an id that does not exist must give 404 and an error message, not a product
@@ -87,4 +89,3 @@ def test_product_invalid_id(api, product_id):
     # ids that make no sense must not return a product (any 4xx is acceptable)
     response = api.get(f"/products/{product_id}")
     assert 400 <= response.status < 500
-

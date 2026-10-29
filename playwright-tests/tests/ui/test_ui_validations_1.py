@@ -21,12 +21,10 @@ def test_childWindowHandle(page:Page):
     page.goto("https://rahulshettyacademy.com/loginpagePractise/")
 
     with page.expect_popup() as newPage_info:
-        #step1
-        #step2
-        page.locator(".blinkingText").filter(has_text="Free Access").click()   # new page  # new page
+        page.locator(".blinkingText").filter(has_text="Free Access").click()  # new page
         childPage = newPage_info.value
         text = childPage.locator(".red").text_content()
-        print(text) #Please email us at mentor@rahulshettyacademy.com with below template to receive response
-        words = text.split("at") #0 -> Please email us ,  1->mentor@rahulshettyacademy.com with below template to receive response
-        email = words[1].strip().split(" ")[0]    #0->mentor@rahulshettyacademy.com 1->
+        print(text)
+        words = text.split("at")
+        email = words[1].strip().split(" ")[0]
         assert email == "mentor@rahulshettyacademy.com"
