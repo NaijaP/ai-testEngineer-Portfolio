@@ -91,6 +91,14 @@ def exists_in_outline(locator: str, outline: str) -> bool:
     return bool(other) and other.group(1).lower() in outline.lower()
 
 
+def is_locator_problem(test: dict) -> bool:
+    """Cheap filter, no LLM: only a timeout that was 'waiting for' an element can be a broken locator.
+
+    Value mismatches (assert 251 == 325), network errors and closed browsers never reach the healer.
+    """
+    error = test["error"]
+    return "Timeout" in error and "waiting for" in error
+
 def healed_source(source: str, failing_line: str, locator: str) -> str | None:
     """Return the test source with the broken locator swapped for the suggested one."""
     match = re.match(r'(page\.get_by_\w+\((?:[^()]|\([^()]*\))*\))', failing_line)
@@ -125,6 +133,11 @@ def verify_by_running(test: dict, locator: str) -> bool:
 def main(xml_path: str, only: list[str] | None = None) -> None:
     for test in failed_tests_with_outline(xml_path):
         if only and test["name"].split("::", 1)[1] not in only:
+            continue
+        # skip failures that cannot be a broken locator: no LLM call, no browser run
+        if not is_locator_problem(test):
+            print(f"[SKIPPED] {test['name']}")
+            print("  Not a locator problem (no 'waiting for' timeout in the error)")
             continue
         proposal = propose_locator(test)
         locator = proposal.get("locator")
