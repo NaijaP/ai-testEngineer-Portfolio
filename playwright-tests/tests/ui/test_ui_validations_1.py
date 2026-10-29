@@ -21,7 +21,7 @@ def test_childWindowHandle(page:Page):
     page.goto("https://rahulshettyacademy.com/loginpagePractise/")
 
     with page.expect_popup() as newPage_info:
-        page.locator(".blinkingText").filter(has_text="Free Access").click() #new page
+        page.locator(".blinkingText").filter(has_text="Free Access").click()  # new page
         childPage = newPage_info.value
         text = childPage.locator(".red").text_content()
         print(text)
