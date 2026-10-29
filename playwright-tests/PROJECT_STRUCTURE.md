@@ -41,6 +41,7 @@ playwright-tests/
     ├── network/             Browser tests that mock or intercept requests
     ├── ui/                  Browser UI tests
     └── triage_demo/         Tests that fail on purpose (input for the triage agent)
+    ├── playwright_mcp/      Tests drafted with Playwright MCP, then reviewed by me (own page objects)
 ```
 
 ## Test files
@@ -73,7 +74,7 @@ playwright-tests/
 | `tests/triage_demo/test_dynamic_loading_flaky.py` | **Fails on purpose** (timing) - input for the failure-triage agent |
 | `tests/triage_demo/test_order_amount_assertion.py` | **Fails on purpose** (wrong data) - input for the failure-triage agent |
 | `tests/triage_demo/test_login_wrong_password.py` | **Fails on purpose** (wrong password, then the next step times out) - looks like a slow page, but a retry cannot fix it |
-
+| `tests/playwright_mcp/test_saucedemo_checkout.py` | saucedemo.com happy path: login, add to cart, checkout, confirmation. Drafted with Playwright MCP, reviewed and edited by hand |
 ## Key concepts
 
 - **Page Object Model** - each page class holds its locators and actions; each action

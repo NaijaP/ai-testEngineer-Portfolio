@@ -21,3 +21,5 @@ report.html
 .vscode/
 .DS_Store
 Thumbs.db
+.playwright-mcp/
+flaky_patterns_store/

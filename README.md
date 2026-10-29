@@ -1,10 +1,10 @@
 # AI Test Engineer Portfolio
 
-Python + Playwright + pytest test automation, plus an AI agent that triages test failures.
+Python + Playwright + pytest test automation, plus AI agents that triage test failures and propose fixes for broken locators.
 
 - `playwright-tests/` - UI, API, network-mocking and BDD tests ([structure](playwright-tests/PROJECT_STRUCTURE.md))
-- `ai-agents/` - flaky-test triage agent and a Kubernetes runbook RAG agent (Gemini + LangGraph + FAISS)
-- `scripts/run_regression_triage.py` - runs the suite, triages failures, retries the safe ones, gives a final decision
+- `ai-agents/` - flaky-test triage agent, self-healing locator step, and a Kubernetes runbook RAG agent (Gemini + LangGraph + FAISS)
+- `scripts/run_regression_triage.py` - runs the suite, triages failures, retries the safe ones, tries to heal broken locators, gives a final decision
 
 ## What is tested
 
@@ -15,8 +15,10 @@ Python + Playwright + pytest test automation, plus an AI agent that triages test
 | API (auth, products, pagination, search, cart, 404s) | `tests/api` | dummyjson.com |
 | Network mocking and interception | `tests/network` | rahulshettyacademy.com |
 | End to end: API creates data, UI verifies (incl. BDD) | `tests/e2e` | rahulshettyacademy.com |
+| Checkout flow drafted with Playwright MCP, then reviewed | `tests/playwright_mcp` | saucedemo.com |
+| Tests that fail on purpose (input for the AI agents) | `tests/triage_demo` | several |
 
-Patterns used: Page Object Model, fixtures, parametrization, markers (`ui`, `api`, `smoke`), JSON test data, pytest-bdd.
+Patterns used: Page Object Model, fixtures, parametrization, markers (`ui`, `api`, `smoke`, `triage_demo`, `self_healing`, `mcp_generated`), JSON test data, pytest-bdd.
 
 ## Setup
 
@@ -51,9 +53,9 @@ pytest -m "not triage_demo" # skip the tests that fail on purpose
 pytest -o addopts=""        # headless, without --headed / --slowmo
 ```
 
-`tests/triage_demo` fails on purpose. It is input for the triage agent.
+`tests/triage_demo` fails on purpose. It is input for the AI agents below.
 
-## AI triage (optional)
+## AI triage and self-healing (optional)
 
 Needs a free Google AI Studio key.
 
@@ -73,13 +75,28 @@ Create `ai-agents/.env` (it is git-ignored):
 GOOGLE_API_KEY=your-key-here
 ```
 
-Run the whole flow (Windows: `py`, Mac: `python3`):
+Run the whole flow from the repo root (Windows: `py`, Mac: `python3`). The demo tests are the ones that show every outcome:
 ```
-py scripts\run_regression_triage.py -m "not triage_demo"
+py scripts\run_regression_triage.py -m triage_demo
+py scripts\run_regression_triage.py -m "not triage_demo"   # a normal regression
 ```
 
 What happens:
-1. Playwright runs and writes `reports/results.xml`.
-2. If tests fail, the agent labels each one `SAFE_TO_RETRY` or `NEEDS_HUMAN_REVIEW`.
-3. Only the safe ones are re-run once.
-4. Final decision: **flaky** (failed, then passed on retry) or **needs human review**.
+1. Playwright runs and writes `reports/results.xml`. A pytest hook also saves a page outline of every failed test into it.
+2. If tests fail, the triage agent (LangGraph + RAG over known failure patterns) labels each one `SAFE_TO_RETRY` or `NEEDS_HUMAN_REVIEW`.
+3. Only the safe ones are re-run once. A pass is **flaky**; a second failure goes to human review.
+4. Whatever still fails goes to the self-healing step:
+   - only "waiting for ..." timeouts are considered, with no LLM call for the rest;
+   - failures are grouped by the broken locator, so one LLM call serves all of them;
+   - the LLM proposes one new locator from the failing line and the page outline;
+   - code checks it is an allowed locator shape and exists on the page;
+   - the test is run once with the new locator. Only a pass counts.
+5. Final decision: **flaky**, **locator fix found** (a human applies it; nothing edits the test files), or **needs human review**.
+
+## Playwright MCP
+
+`tests/playwright_mcp/` holds tests that were drafted with [Playwright MCP](https://github.com/microsoft/playwright-mcp)
+(an AI assistant exploring the real site through a browser), then reviewed and edited by hand.
+They are ordinary pytest tests and do not need MCP to run.
+
+Setup used (Claude Code): `claude mcp add playwright -- npx @playwright/mcp@latest`
