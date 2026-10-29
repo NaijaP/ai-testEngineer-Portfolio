@@ -21,6 +21,10 @@ ROOT = Path(__file__).resolve().parents[2]          # repo root
 PLAYWRIGHT_DIR = ROOT / "playwright-tests"
 PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
+LOCATOR_RE = re.compile(
+    r'(?:page\.)?get_by_(?:role\("\w+",\s*name="[^"\\]+"\)|(?:label|placeholder|text)\("[^"\\]+"\))'
+)
+
 SYSTEM_PROMPT = """You repair broken Playwright (Python) locators.
 You get the failing test line, the error, and an outline of the page at the moment of failure.
 
@@ -72,9 +76,10 @@ def propose_locator(test: dict) -> dict:
     except json.JSONDecodeError:
         return {"locator": None, "reason": f"model did not return JSON: {reply[:80]}"}
 
-
 def exists_in_outline(locator: str, outline: str) -> bool:
     """The LLM can invent elements, so check the suggestion against the real page outline."""
+    if not LOCATOR_RE.fullmatch(locator.strip()):
+        return False
     role = re.search(r'get_by_role\(\s*"(\w+)"\s*,\s*name\s*=\s*"([^"]+)"', locator)
     if role:
         kind, name = role.group(1), role.group(2).lower()
@@ -111,6 +116,8 @@ def verify_by_running(test: dict, locator: str) -> bool:
             cwd=PLAYWRIGHT_DIR, capture_output=True, text=True, timeout=180,
         )
         return result.returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
     finally:
         copy_path.unlink(missing_ok=True)
 
