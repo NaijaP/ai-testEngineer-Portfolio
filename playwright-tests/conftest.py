@@ -25,3 +25,22 @@ def browserInstance(playwright, request):
     context.close()
     browser.close()
 #2 times, 1st run opened browser and completed, homepage
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+
+    # only when the test body failed, and only if it used a browser page
+    if report.when != "call" or report.passed:
+        return
+    page = item.funcargs.get("page")
+    if page is None:
+        return
+
+    try:
+        outline = page.locator("body").aria_snapshot()
+        item.user_properties.append(("aria_snapshot", outline))
+    except Exception:
+        pass  # the page may already be closed; never let this hide the real failure
