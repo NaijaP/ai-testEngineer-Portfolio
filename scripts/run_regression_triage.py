@@ -1,4 +1,5 @@
-"""Run the Playwright regression, triage the failures with the agent, retry the safe ones once.
+"""Run the Playwright regression, triage the failures with the agent, retry the safe ones once,
+then try to self-heal the locator of whatever still fails.
 
 Usage (from the repo root):
     python scripts/run_regression_triage.py [pytest arguments]
@@ -17,6 +18,7 @@ AGENT_DIR = ROOT / "ai-agents"
 REPORT = PW_DIR / "reports" / "results.xml"
 RETRY_REPORT = PW_DIR / "reports" / "results_retry.xml"
 AGENT_MODULE = "flaky_test_triage_agent.agent_for_flakyTest_triage"
+HEALER_MODULE = "self_healing_agent.locator_healer"
 
 def venv_python(venv_dir: Path) -> Path:
     return venv_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
@@ -47,6 +49,24 @@ def safe_names_from_agent(agent_output: str) -> list:
     return re.findall(r"^\[SAFE_TO_RETRY\]\s+(.+?)\s*$", agent_output, re.MULTILINE)
 
 
+def healed_names_from_output(healer_output: str) -> list:
+    """Test ids the healer fixed and verified: lines like '[LOCATOR_FIX_VERIFIED] classname::test_name[chromium]'."""
+    return re.findall(r"^\[LOCATOR_FIX_VERIFIED\]\s+(.+?)\s*$", healer_output, re.MULTILINE)
+
+
+def run_agent(module: str, args: list) -> str:
+    """Run an agent module with the ai-agents venv and return what it printed."""
+    result = subprocess.run(
+        [str(venv_python(AGENT_DIR / ".venv")), "-m", module, *args],
+        cwd=AGENT_DIR,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+    )
+    return result.stdout
+
+
 def run_pytest(args: list, report: Path) -> int:
     return subprocess.run(
         [str(venv_python(ROOT / ".venv")), "-m", "pytest", "--junitxml", str(report), *args],
@@ -71,17 +91,10 @@ def main() -> int:
         return 0
 
     print(f"\n=== 2. {len(failed)} failure(s) - calling the triage agent ===")
-    agent = subprocess.run(
-        [str(venv_python(AGENT_DIR / ".venv")), "-m", AGENT_MODULE, str(REPORT)],
-        cwd=AGENT_DIR,
-        stdout=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-    )
-    print(agent.stdout)
+    agent_output = run_agent(AGENT_MODULE, [str(REPORT)])
+    print(agent_output)
 
-    safe_names = safe_names_from_agent(agent.stdout)
+    safe_names = safe_names_from_agent(agent_output)
     to_retry = [key for key in failed if key[1] in safe_names]
     passed_on_retry = set()
 
@@ -95,12 +108,25 @@ def main() -> int:
         print("=== 3. Nothing was called safe to retry ===")
 
     flaky = [key for key in to_retry if key in passed_on_retry]
-    real_after_retry = [key for key in to_retry if key not in passed_on_retry]
-    human_review = [key for key in failed if key not in to_retry]
+    still_failing = [key for key in failed if key not in flaky]
 
-    print("\n=== 4. Final decision ===")
+    fixable = []
+    if still_failing:
+        print(f"\n=== 4. Trying to self-heal the {len(still_failing)} test(s) that still fail ===")
+        healer_output = run_agent(HEALER_MODULE, [str(REPORT), *[name for _, name in still_failing]])
+        print(healer_output)
+        healed = set(healed_names_from_output(healer_output))
+        fixable = [key for key in still_failing if f"{key[0]}::{key[1]}" in healed]
+
+    real_after_retry = [key for key in to_retry if key not in passed_on_retry and key not in fixable]
+    human_review = [key for key in failed if key not in to_retry and key not in fixable]
+
+    print("\n=== 5. Final decision ===")
     print(f"FLAKY - failed first, passed on retry ({len(flaky)})")
     for classname, name in flaky:
+        print(f"   - {pytest_id(classname, name)}")
+    print(f"LOCATOR FIX FOUND - passes with the suggested locator, a human applies it ({len(fixable)})")
+    for classname, name in fixable:
         print(f"   - {pytest_id(classname, name)}")
     print(f"NEEDS HUMAN REVIEW - safe to retry, but failed again ({len(real_after_retry)})")
     for classname, name in real_after_retry:
@@ -109,8 +135,9 @@ def main() -> int:
     for classname, name in human_review:
         print(f"   - {pytest_id(classname, name)}")
 
-    # The regression only counts as green when every failure was flaky and passed on retry.
-    return 0 if not real_after_retry and not human_review else 1
+    # Green only when every failure was flaky and passed on retry. A found locator fix still
+    # means the test file is broken until a human applies it.
+    return 0 if not real_after_retry and not human_review and not fixable else 1
 
 
 if __name__ == "__main__":
