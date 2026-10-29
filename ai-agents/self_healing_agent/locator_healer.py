@@ -90,6 +90,22 @@ def exists_in_outline(locator: str, outline: str) -> bool:
     other = re.search(r'get_by_(?:label|placeholder|text)\(\s*"([^"]+)"', locator)
     return bool(other) and other.group(1).lower() in outline.lower()
 
+def broken_locator(test: dict) -> str | None:
+    """The locator that failed, cut out of the failing line, e.g. page.get_by_role("button", name="Sign in").
+
+    Tests that fail on the same locator get one shared LLM call.
+    """
+    match = re.match(r'(page\.get_by_\w+\((?:[^()]|\([^()]*\))*\))', test["failing_line"])
+    return match.group(1) if match else None
+
+
+def is_locator_problem(test: dict) -> bool:
+    """Cheap filter, no LLM: only a timeout that was 'waiting for' an element can be a broken locator.
+
+    Value mismatches (assert 251 == 325), network errors and closed browsers never reach the healer.
+    """
+    error = test["error"]
+    return "Timeout" in error and "waiting for" in error
 
 def healed_source(source: str, failing_line: str, locator: str) -> str | None:
     """Return the test source with the broken locator swapped for the suggested one."""
@@ -123,27 +139,51 @@ def verify_by_running(test: dict, locator: str) -> bool:
 
 
 def main(xml_path: str, only: list[str] | None = None) -> None:
+    skipped = 0     # failures filtered out without an LLM call
+    llm_calls = 0   # LLM calls actually made
+    groups: dict[str, list[dict]] = {}   # broken locator -> tests that fail on it
+
+    # Part 1: drop what cannot be a locator problem, group the rest by the broken locator
     for test in failed_tests_with_outline(xml_path):
         if only and test["name"].split("::", 1)[1] not in only:
             continue
-        proposal = propose_locator(test)
+        if not is_locator_problem(test):
+            print(f"[SKIPPED] {test['name']}")
+            print("  Not a locator problem (no 'waiting for' timeout in the error)")
+            skipped += 1
+            continue
+        # a locator we cannot cut out of the line becomes its own group
+        key = broken_locator(test) or test["failing_line"]
+        groups.setdefault(key, []).append(test)
+
+    # Part 2: ask the LLM once per broken locator, then check and verify every test in the group
+    for broken, tests in groups.items():
+        proposal = propose_locator(tests[0])    # the first test's page stands in for the group
+        llm_calls += 1
         locator = proposal.get("locator")
-        on_page = bool(locator) and exists_in_outline(locator, test["outline"])
-        verified = on_page and verify_by_running(test, locator)
+        if len(tests) > 1:
+            print(f"({len(tests)} tests fail on {broken} - one LLM call for all of them)")
 
-        if verified:
-            label = "LOCATOR_FIX_VERIFIED"
-        elif on_page:
-            label = "LOCATOR_FIX_NOT_VERIFIED"
-        else:
-            label = "NO_FIX"
-        print(f"[{label}] {test['name']}")
-        print(f"  Failing line: {test['failing_line']}")
-        print(f"  Suggested:    {locator if on_page else None}")
-        print(f"  Why:          {proposal.get('reason') if on_page else 'no matching element on the page'}")
-        if on_page:
-            print(f"  Test passes with it: {'yes' if verified else 'no / could not run'}")
+        for test in tests:
+            on_page = bool(locator) and exists_in_outline(locator, test["outline"])
+            verified = on_page and verify_by_running(test, locator)
 
+            if verified:
+                label = "LOCATOR_FIX_VERIFIED"
+            elif on_page:
+                label = "LOCATOR_FIX_NOT_VERIFIED"
+            else:
+                label = "NO_FIX"
+            print(f"[{label}] {test['name']}")
+            print(f"  Failing line: {test['failing_line']}")
+            print(f"  Suggested:    {locator if on_page else None}")
+            print(f"  Why:          {proposal.get('reason') if on_page else 'no matching element on the page'}")
+            if on_page:
+                print(f"  Test passes with it: {'yes' if verified else 'no / could not run'}")
+
+    total = sum(len(tests) for tests in groups.values())
+    print(f"\nHealer summary: {llm_calls} LLM call(s) for {total} locator failure(s), "
+          f"{skipped} skipped (not a locator problem)")
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2:])
