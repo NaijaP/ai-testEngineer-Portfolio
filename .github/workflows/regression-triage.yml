@@ -42,18 +42,10 @@ jobs:
         continue-on-error: ${{ inputs.markers == 'triage_demo' }}
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          MARKERS: ${{ inputs.markers }}
         run: >
           xvfb-run -a python scripts/run_regression_triage.py
-          -m "${{ inputs.markers }}" -o addopts="" 2>&1 | tee triage_output.txt
-
-      # show the final decision at the top of the run page
-      - name: Put the final decision in the run summary
-        if: always()
-        run: |
-          echo '### Triage result' >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          sed -n '/=== 5. Final decision/,$p' triage_output.txt >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          -m "$MARKERS" -o addopts="" 2>&1 | tee triage_output.txt
 
       - name: Upload reports and the full output
         if: always()
