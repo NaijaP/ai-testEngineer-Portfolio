@@ -1,5 +1,7 @@
 # AI Test Engineer Portfolio
 
+[![Playwright tests](https://github.com/NaijaP/ai-testEngineer-Portfolio/actions/workflows/playwright-tests.yml/badge.svg?branch=main)](https://github.com/NaijaP/ai-testEngineer-Portfolio/actions/workflows/playwright-tests.yml)
+
 Python + Playwright + pytest test automation, plus AI agents that triage test failures and propose fixes for broken locators.
 
 - `playwright-tests/` - UI, API, network-mocking and BDD tests ([structure](playwright-tests/PROJECT_STRUCTURE.md))
