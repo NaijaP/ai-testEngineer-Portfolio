@@ -10,6 +10,7 @@ def api(playwright: Playwright):
 
 
 @pytest.mark.api
+@pytest.mark.smoke
 def test_products_pagination(api):
     # ask for page 1 (first 5 products) and page 2 (next 5, skipping the first 5)
     first = api.get("/products", params={"limit": 5, "skip": 0}).json()

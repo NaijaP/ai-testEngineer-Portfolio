@@ -20,6 +20,7 @@ def token(api) -> str:
 
 
 @pytest.mark.api
+@pytest.mark.smoke
 def test_me_returns_logged_in_user(api, token):
     response = api.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status == 200

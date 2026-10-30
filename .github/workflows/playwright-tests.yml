@@ -1,0 +1,69 @@
+name: Playwright tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"        # lets you start it by hand from the Actions tab
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      issues: write
+
+    defaults:
+      run:
+        working-directory: playwright-tests   # all `run` steps start in this folder
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip                                         # reuse downloaded packages between runs
+          cache-dependency-path: playwright-tests/requirements.txt
+
+      - name: Install dependencies and browsers
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium firefox
+
+      # xvfb-run = a virtual screen, because a few tests launch a headed browser themselves.
+      # -o addopts="" drops --headed --slowmo from pytest.ini. The triage_demo tests fail on purpose, so skip them.
+      # push / pull request -> only the smoke tests (fast).
+      # schedule / manual run -> the full regression, without the tests that fail on purpose.
+      - name: Run tests
+        env:
+          MARKERS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'not triage_demo' || 'smoke' }}
+        run: >
+          xvfb-run -a pytest -m "$MARKERS" -o addopts=""
+          --html=reports/report.html --self-contained-html
+          --junitxml=reports/results.xml
+          --tracing retain-on-failure --screenshot only-on-failure
+
+      - name: Upload report, screenshots and traces
+        if: always()                                         # even when tests fail
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-tests/reports/
+            playwright-tests/test-results/
+          retention-days: 14
+      # runs only when an earlier step failed, and only on main (a failed PR is already visible on the PR)
+      - name: Open an issue when the tests fail on main
+        if: failure() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}      # built-in token, no secret to set up
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --assignee "$GITHUB_ACTOR" \
+            --title "Playwright tests failed on main (${GITHUB_SHA::7})" \
+            --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
