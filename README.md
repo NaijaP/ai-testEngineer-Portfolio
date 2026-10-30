@@ -57,6 +57,30 @@ pytest -o addopts=""        # headless, without --headed / --slowmo
 
 `tests/triage_demo` fails on purpose. It is input for the AI agents below.
 
+### Run in Docker
+
+No Python or browser setup needed, only Docker.
+
+**The test suite** (smoke tests by default):
+
+```
+cd playwright-tests
+docker build -t portfolio-tests .
+docker run --rm -v "${PWD}/reports:/app/reports" portfolio-tests
+docker run --rm -v "${PWD}/reports:/app/reports" portfolio-tests -m "not triage_demo"   # full regression
+```
+
+The HTML report and JUnit XML appear in `playwright-tests/reports/`.
+
+**The whole AI flow** (regression, triage agent, retry, self-healing) in one image, built from the repo root. The Google key is passed at run time and is never stored in the image:
+
+```
+docker build -f triage.Dockerfile -t portfolio-triage .
+docker run --rm --env-file ai-agents/.env -v "${PWD}/playwright-tests/reports:/app/playwright-tests/reports" portfolio-triage
+```
+
+`ai-agents/.env` must contain `GOOGLE_API_KEY=...` with no quotes: Docker keeps quotes as part of the value, so a quoted key is rejected. The container ends with a non-zero code when the demo tests fail, which is expected.
+
 ## AI triage and self-healing (optional)
 
 Needs a free Google AI Studio key.

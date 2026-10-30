@@ -12,6 +12,8 @@ playwright-tests/
 ├── conftest.py              Shared fixtures and command-line options
 ├── pytest.ini               pytest settings: import path, test folder, BDD folder, markers
 ├── requirements.txt         Python dependencies
+├── Dockerfile               Builds an image that runs the tests (headed browsers on a virtual screen)
+├── .dockerignore            Keeps the local venv and old reports out of the image
 │
 ├── pageObjects/             Page Object Model - one class per page
 │   ├── login.py             LoginPage: open the app, log in -> DashboardPage
