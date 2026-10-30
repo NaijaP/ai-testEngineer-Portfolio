@@ -23,3 +23,6 @@ report.html
 Thumbs.db
 .playwright-mcp/
 flaky_patterns_store/
+
+# screenshots used in the README
+!docs/*.png

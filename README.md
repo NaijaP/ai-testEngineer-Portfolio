@@ -95,6 +95,10 @@ What happens:
    - the test is run once with the new locator. Only a pass counts.
 5. Final decision: **flaky**, **locator fix found** (a human applies it; nothing edits the test files), or **needs human review**.
 
+![Triage result on the GitHub run summary](docs/triage-summary.png)
+
+*Demo run on the four tests that fail on purpose (`-m triage_demo`): the agent separates a flaky-looking timing test, a verified locator fix, and two real failures that need a human.*
+
 ## Playwright MCP
 
 `tests/playwright_mcp/` holds tests that were drafted with [Playwright MCP](https://github.com/microsoft/playwright-mcp)
