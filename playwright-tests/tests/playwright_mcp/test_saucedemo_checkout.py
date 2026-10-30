@@ -9,6 +9,7 @@ PRODUCT = "Sauce Labs Backpack"
 
 @pytest.mark.ui
 @pytest.mark.mcp_generated
+@pytest.mark.smoke
 def test_checkout_one_product_happy_path(page: Page):
     user = saucedemo_user()
     login_page = SauceLoginPage(page)

@@ -6,6 +6,7 @@ from utils.credentials import invalid_user, valid_user
 
 
 @pytest.mark.ui
+@pytest.mark.smoke
 def test_wrong_password_shows_error(page: Page):
     user = invalid_user()
     login_page = LoginPage(page)

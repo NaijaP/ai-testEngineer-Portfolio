@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:        # lets you start it by hand from the Actions tab
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"        # lets you start it by hand from the Actions tab
 
 jobs:
   test:
@@ -35,9 +37,13 @@ jobs:
 
       # xvfb-run = a virtual screen, because a few tests launch a headed browser themselves.
       # -o addopts="" drops --headed --slowmo from pytest.ini. The triage_demo tests fail on purpose, so skip them.
+      # push / pull request -> only the smoke tests (fast).
+      # schedule / manual run -> the full regression, without the tests that fail on purpose.
       - name: Run tests
+        env:
+          MARKERS: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'not triage_demo' || 'smoke' }}
         run: >
-          xvfb-run -a pytest -m "not triage_demo" -o addopts=""
+          xvfb-run -a pytest -m "$MARKERS" -o addopts=""
           --html=reports/report.html --self-contained-html
           --junitxml=reports/results.xml
           --tracing retain-on-failure --screenshot only-on-failure
