@@ -54,6 +54,18 @@ pytest -m ui                # UI tests only
 pytest -m "not triage_demo" # skip the tests that fail on purpose
 pytest -o addopts=""        # headless, without --headed / --slowmo
 ```
+### Run in Docker
+
+No Python or browser setup needed, only Docker:
+
+```
+cd playwright-tests
+docker build -t portfolio-tests .
+docker run --rm -v "${PWD}/reports:/app/reports" portfolio-tests                          # smoke tests
+docker run --rm -v "${PWD}/reports:/app/reports" portfolio-tests -m "not triage_demo"     # full regression
+```
+
+The HTML report and JUnit XML appear in `playwright-tests/reports/`.
 
 `tests/triage_demo` fails on purpose. It is input for the AI agents below.
 
