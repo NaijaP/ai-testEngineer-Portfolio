@@ -1,0 +1,112 @@
+name: Docker images
+
+# Builds the two images from this repo and publishes them to GitHub's container registry (ghcr.io).
+#   portfolio-tests   the Playwright test suite
+#   portfolio-triage  the whole flow: tests + triage agent + self-healing (needs GOOGLE_API_KEY at run time)
+# Pull requests only build and check; pushes to main and manual runs also publish.
+
+on:
+  pull_request:
+    paths:
+      - "playwright-tests/Dockerfile"
+      - "playwright-tests/.dockerignore"
+      - "playwright-tests/requirements.txt"
+      - "triage.Dockerfile"
+      - ".dockerignore"
+      - "ai-agents/requirements.txt"
+      - ".github/workflows/docker-images.yml"
+  push:
+    branches: [main]
+    paths:
+      - "playwright-tests/Dockerfile"
+      - "playwright-tests/.dockerignore"
+      - "playwright-tests/requirements.txt"
+      - "triage.Dockerfile"
+      - ".dockerignore"
+      - "ai-agents/requirements.txt"
+      - ".github/workflows/docker-images.yml"
+  workflow_dispatch:        # build and publish both images by hand from the Actions tab
+
+jobs:
+  tests-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write       # lets the built-in token push to ghcr.io
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Build once and load it into the local Docker, so we can run it before publishing anything.
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: playwright-tests
+          load: true
+          provenance: false
+          tags: portfolio-tests:ci
+          cache-from: type=gha,scope=tests
+          cache-to: type=gha,scope=tests,mode=max
+
+      # The default command of the image runs the smoke tests.
+      - name: Run the smoke tests inside the image
+        run: docker run --rm portfolio-tests:ci
+
+      # Image names on ghcr.io must be lowercase, so the owner name is written out.
+      - name: Log in to ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}     # built-in token, no secret to create
+
+      - name: Publish the image
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v7
+        with:
+          context: playwright-tests
+          push: true
+          provenance: false
+          tags: |
+            ghcr.io/naijap/portfolio-tests:latest
+            ghcr.io/naijap/portfolio-tests:${{ github.sha }}
+          cache-from: type=gha,scope=tests
+
+  triage-image:
+    # Large image (browsers + PyTorch): not built on pull requests.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # The runner has limited disk; remove preinstalled tools this build does not use.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # No build cache here: this image is several GB and would fill the repository's cache quota.
+      - name: Build and publish the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: triage.Dockerfile
+          push: true
+          provenance: false
+          tags: |
+            ghcr.io/naijap/portfolio-triage:latest
+            ghcr.io/naijap/portfolio-triage:${{ github.sha }}
