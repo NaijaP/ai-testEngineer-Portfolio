@@ -91,6 +91,11 @@ def healer_suggestions(healer_output: str) -> dict:
     return suggestions
 
 
+def short(name: str) -> str:
+    """test_login[chromium] -> test_login (keeps the summary table narrow)."""
+    return name.split("[")[0]
+
+
 def md(text: str) -> str:
     return text.replace("|", "\\|")
 
@@ -200,16 +205,15 @@ def main() -> int:
     reasons = agent_reasons(agent_output)
     rows = []
     for classname, name in flaky:
-        rows.append(("🟢 Flaky", pytest_id(classname, name), "Failed first, passed on the retry."))
+        rows.append(("🟢 Flaky", short(name), "Failed first, passed on the retry."))
     for classname, name in fixable:
         locator = suggestions[f"{classname}::{name}"]
-        rows.append(("🛠️ Locator fix", pytest_id(classname, name),
-                     f"Passes with `{locator}`. A human applies it."))
+        rows.append(("🛠️ Locator fix", short(name), f"Passes with `{locator}`. A human applies it."))
     for classname, name in real_after_retry:
-        rows.append(("🟠 Failed again", pytest_id(classname, name),
+        rows.append(("🟠 Failed again", short(name),
                      f"Agent called it safe to retry, but it failed again. {reasons.get(name, '')}"))
     for classname, name in human_review:
-        rows.append(("🔴 Needs review", pytest_id(classname, name), f"Agent: {reasons.get(name, '')}"))
+        rows.append(("🔴 Needs review", short(name), f"Agent: {reasons.get(name, '')}"))
 
     lines = [
         "## 🧪 Regression + AI triage",
