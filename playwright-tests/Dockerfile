@@ -4,7 +4,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # xvfb = a virtual screen, because a few tests launch a headed browser themselves.
-# xauth is needed by xvfb-run.
+# xauth is only needed if xvfb-run is used; kept so either way works.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends xvfb xauth \
     && rm -rf /var/lib/apt/lists/*
