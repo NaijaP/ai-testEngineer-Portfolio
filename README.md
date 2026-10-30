@@ -99,6 +99,15 @@ What happens:
 
 *Demo run on the four tests that fail on purpose (`-m triage_demo`): the agent separates a flaky-looking timing test, a verified locator fix, and two real failures that need a human.*
 
+The per-test details from the same kind of run (the agent's wording changes a little between runs):
+
+| Result | Test | Why |
+|---|---|---|
+| 🛠️ Locator fix | `test_saucedemo_login_with_outdated_locator` | Passes with `page.get_by_role("button", name="Login")`. A human applies it. |
+| 🟠 Failed again | `test_dynamic_loading_finishes_in_time` | Agent called it safe to retry, but it failed again. Short assertion timeout (1500ms) on a slow CI runner; the element exists but wasn't visible yet. |
+| 🔴 Needs review | `test_orders_button_after_wrong_password` | Agent: Action timeout waiting for ORDERS button; likely a real failure due to wrong password prevention. |
+| 🔴 Needs review | `test_outstanding_balance_matches_expected_total` | Agent: Deterministic value mismatch assertion comparing expected vs actual totals ($325.00 vs $251.00). |
+
 ## Playwright MCP
 
 `tests/playwright_mcp/` holds tests that were drafted with [Playwright MCP](https://github.com/microsoft/playwright-mcp)
