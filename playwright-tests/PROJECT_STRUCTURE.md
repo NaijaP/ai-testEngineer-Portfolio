@@ -42,8 +42,29 @@ playwright-tests/
     ├── e2e/                 API sets up the data, UI verifies it (incl. BDD)
     ├── network/             Browser tests that mock or intercept requests
     ├── ui/                  Browser UI tests
-    └── triage_demo/         Tests that fail on purpose (input for the triage agent)
-    ├── playwright_mcp/      Tests drafted with Playwright MCP, then reviewed by me (own page objects)
+    ├── triage_demo/         Tests that fail on purpose (input for the triage agent)
+    └── playwright_mcp/      Tests drafted with Playwright MCP, then reviewed by me (own page objects)
+```
+
+## Rest of the repository
+
+```
+.
+├── playwright-tests/        This project (above)
+├── ai-agents/               Triage agent, self-healing locator step, Kubernetes runbook RAG agent
+├── scripts/
+│   └── run_regression_triage.py   Runs the suite, triages failures, retries, heals locators, final decision
+├── triage.Dockerfile        Image for the whole AI flow (tests + agents); build from the repo root
+├── .dockerignore            Keeps .env files, venvs, reports and .git out of that image
+├── k8s/
+│   ├── tests-job.yaml           Job: smoke tests from the tests image
+│   ├── tests-job-failing.yaml   Job: the demo tests that fail on purpose
+│   └── triage-job.yaml          Job: the whole flow; reads GOOGLE_API_KEY from the Secret `google-api`
+├── .github/workflows/
+│   ├── playwright-tests.yml     Smoke on push/PR, full regression weekly or by hand, issue on failure
+│   ├── regression-triage.yml    Manual: the AI triage flow with a summary table
+│   └── docker-images.yml        Manual: build, test and publish both images to ghcr.io
+└── docs/                    Screenshots used by the README
 ```
 
 ## Test files
@@ -76,7 +97,9 @@ playwright-tests/
 | `tests/triage_demo/test_dynamic_loading_flaky.py` | **Fails on purpose** (timing) - input for the failure-triage agent |
 | `tests/triage_demo/test_order_amount_assertion.py` | **Fails on purpose** (wrong data) - input for the failure-triage agent |
 | `tests/triage_demo/test_login_wrong_password.py` | **Fails on purpose** (wrong password, then the next step times out) - looks like a slow page, but a retry cannot fix it |
+| `tests/triage_demo/test_self_healing_locator.py` | **Fails on purpose** (outdated locator on saucedemo.com) - input for the self-healing step, which proposes a working locator |
 | `tests/playwright_mcp/test_saucedemo_checkout.py` | saucedemo.com happy path: login, add to cart, checkout, confirmation. Drafted with Playwright MCP, reviewed and edited by hand |
+
 ## Key concepts
 
 - **Page Object Model** - each page class holds its locators and actions; each action
@@ -124,4 +147,4 @@ pytest --browser_name firefox                 # custom browser option (browserIn
 pytest --html=report.html                     # HTML report
 ```
 
-The AI triage flow (`scripts/run_regression_triage.py`) is described in the root `README.md`.
+Docker, Kubernetes and the GitHub Actions workflows are described in the root `README.md`. The AI triage flow (`scripts/run_regression_triage.py`) is described there too.
