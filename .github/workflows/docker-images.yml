@@ -8,6 +8,7 @@ name: Docker images
 on:
   pull_request:
     paths:
+      - "playwright-tests/**"
       - "playwright-tests/Dockerfile"
       - "playwright-tests/.dockerignore"
       - "playwright-tests/requirements.txt"

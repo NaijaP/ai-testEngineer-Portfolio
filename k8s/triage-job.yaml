@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: portfolio-triage
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: triage
+          image: portfolio-triage:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: google-api
