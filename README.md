@@ -7,6 +7,9 @@ Python + Playwright + pytest test automation, plus AI agents that triage test fa
 - `playwright-tests/` - UI, API, network-mocking and BDD tests ([structure](playwright-tests/PROJECT_STRUCTURE.md))
 - `ai-agents/` - flaky-test triage agent, self-healing locator step, and a Kubernetes runbook RAG agent (Gemini + LangGraph + FAISS)
 - `scripts/run_regression_triage.py` - runs the suite, triages failures, retries the safe ones, tries to heal broken locators, gives a final decision
+- `.github/workflows/` - GitHub Actions: smoke tests on every PR, weekly full regression, manual AI triage run, manual Docker image publish
+- `triage.Dockerfile` and `playwright-tests/Dockerfile` - the two Docker images (see [Run in Docker](#run-in-docker))
+- `k8s/` - Kubernetes Jobs that run the tests and the triage flow (see [Run on Kubernetes](#run-on-kubernetes))
 
 ## What is tested
 
@@ -80,6 +83,38 @@ docker run --rm --env-file ai-agents/.env -v "${PWD}/playwright-tests/reports:/a
 ```
 
 `ai-agents/.env` must contain `GOOGLE_API_KEY=...` with no quotes: Docker keeps quotes as part of the value, so a quoted key is rejected. The container ends with a non-zero code when the demo tests fail, which is expected.
+
+### Run on Kubernetes
+
+The Jobs in `k8s/` run the images as one-off Kubernetes Jobs. Tried on the Kubernetes built into Docker Desktop (Settings, Kubernetes, enable). They use the images built on the same machine (`imagePullPolicy: IfNotPresent`), so build them first as shown above.
+
+```
+kubectl apply -f k8s/tests-job.yaml            # smoke tests, should end Complete 1/1
+kubectl logs job/portfolio-tests               # pytest output
+
+kubectl apply -f k8s/tests-job-failing.yaml    # the demo tests that fail on purpose, Job ends Failed
+kubectl logs job/portfolio-tests-failing --tail=40
+```
+
+The whole AI flow needs the Google key as a Kubernetes Secret (`.env` without quotes). The Job reads it as an environment variable, so the key is never in the image or in git:
+
+```
+kubectl create secret generic google-api --from-env-file=ai-agents/.env
+kubectl apply -f k8s/triage-job.yaml
+kubectl logs -f job/portfolio-triage
+```
+
+`apply` starts the work; `logs` only shows the output. Jobs cannot be applied twice under the same name, so clean up with `kubectl delete job portfolio-tests portfolio-tests-failing portfolio-triage`.
+
+## CI (GitHub Actions)
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| `playwright-tests.yml` | Every push and pull request; weekly (Monday) and manually | Smoke tests (`-m smoke`) on push/PR; the full regression on the schedule. Uploads the HTML and JUnit reports as an artifact. On a failure on `main` it opens an issue. |
+| `regression-triage.yml` | Manually (input: markers, default `triage_demo`) | Runs the whole AI triage flow and writes the result table to the run summary. Needs the `GOOGLE_API_KEY` repository secret. |
+| `docker-images.yml` | Manually | Builds both images, runs the smoke tests inside the tests image, and publishes both to `ghcr.io` (tagged `latest` and with the commit SHA). |
+
+To see a report: Actions tab, open the run, the **Summary** shows the result and **Artifacts** at the bottom holds `report.html`.
 
 ## AI triage and self-healing (optional)
 
