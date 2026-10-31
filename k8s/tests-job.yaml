@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: portfolio-tests
+spec:
+  backoffLimit: 0            # do not retry the whole pod if tests fail
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tests
+          image: portfolio-tests:latest
+          imagePullPolicy: IfNotPresent   # use the image already on this machine
+          args: ["-m", "smoke"]

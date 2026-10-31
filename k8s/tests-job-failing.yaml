@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: portfolio-tests-failing
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: tests
+          image: portfolio-tests:latest
+          imagePullPolicy: IfNotPresent
+          args: ["-m", "triage_demo"]
