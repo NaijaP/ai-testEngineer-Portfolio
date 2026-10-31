@@ -19,6 +19,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "playwright-tests/**"
       - "playwright-tests/Dockerfile"
       - "playwright-tests/.dockerignore"
       - "playwright-tests/requirements.txt"
