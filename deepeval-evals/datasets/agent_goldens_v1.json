@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "description": "Support agent goldens: expected tool per question, and expected facts for the correctness check. Facts must match apps/shared_data.py.",
+  "goldens": [
+    {"input": "Where is my order ORD-1042?",
+     "expected_tools": ["get_order_status"],
+     "expected_output": "Order ORD-1042 is shipped and will arrive by May 13th."},
+    {"input": "What is refund policy for electronics?",
+     "expected_tools": ["get_refund_policy"]},
+    {"input": "I want to return order ORD-2099, what should I do?"}
+  ]
+}

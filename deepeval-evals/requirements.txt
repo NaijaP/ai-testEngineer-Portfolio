@@ -1,0 +1,12 @@
+deepeval
+langchain
+langchain-openai
+langchain-anthropic
+langchain-mcp-adapters
+langgraph
+langchain-core
+mcp
+nest_asyncio
+openai
+python-dotenv
+pytest
