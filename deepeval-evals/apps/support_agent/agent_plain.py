@@ -23,17 +23,7 @@ from langchain.agents import create_agent
 # ----------------------------------------------------------------------------
 # Fake in-memory data — keeps the demo offline and deterministic.
 # ----------------------------------------------------------------------------
-ORDERS = {
-    "ORD-1042": {"status": "Shipped",    "eta": "2026-05-13"},
-    "ORD-2099": {"status": "Delivered",  "eta": "2026-05-08"},
-    "ORD-7777": {"status": "Processing", "eta": "2026-05-15"},
-}
-
-REFUND_POLICIES = {
-    "electronics": "Electronics can be returned within 15 days, unopened.",
-    "clothing":    "Clothing can be returned within 30 days with tags attached.",
-    "food":        "Food items are non-returnable for safety reasons.",
-}
+from apps.shared_data import ORDERS, REFUND_POLICIES
 
 
 # ----------------------------------------------------------------------------

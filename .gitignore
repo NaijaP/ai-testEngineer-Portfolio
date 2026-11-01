@@ -26,3 +26,6 @@ flaky_patterns_store/
 
 # screenshots used in the README
 !docs/*.png
+
+# DeepEval local cache
+.deepeval/

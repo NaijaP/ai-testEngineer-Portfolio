@@ -8,7 +8,7 @@ Architecture:
   - Knowledge base: 9 policy documents stored as embeddings (OpenAI)
   - Vector store: langchain_core InMemoryVectorStore (no external DB needed)
   - Tool: search_policies(query) — semantic search, returns top-3 chunks
-  - LLM: GPT-4o (same as agent_plain.py, just with retrieval instead of hard-coded data)
+  - LLM: Claude (same as agent_plain.py, just with retrieval instead of hard-coded data)
   - Instrumentation: DeepEval CallbackHandler + @observe, same 4-line pattern
 
 What's new vs agent_instrumented.py:
