@@ -3,7 +3,13 @@ name: Playwright tests
 on:
   push:
     branches: [main]
+    paths:
+      - "playwright-tests/**"
+      - ".github/workflows/playwright-tests.yml"
   pull_request:
+    paths:
+      - "playwright-tests/**"
+      - ".github/workflows/playwright-tests.yml"
   workflow_dispatch:   # lets you start it by hand from the Actions tab
   schedule:
     - cron: "17 6 * * 1" # every Monday at 06:17 UTC
