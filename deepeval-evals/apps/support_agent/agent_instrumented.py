@@ -9,16 +9,16 @@ What changed vs agent_plain.py? Only 4 things — all marked with "NEW":
   (2) Build the callback handler once (no metrics baked in - metrics are
       attached by the test file at run time)
   (3) Pass it via config={"callbacks": [...]} on .invoke()
-  (4) (Optional) Add @observe on the outer Python wrapper so any
-      non-LangChain code we add later (guardrails, post-processing)
-      also shows up as spans
+  (4) Set the final reply on the trace with update_current_trace(output=...)
 
-That's it. Four lines, and now QA can run component-level evals
+The @observe wrapper lives in the eval files, not here, so QA can run
+component-level evals
 without ever touching this file again.
 """
 
 import asyncio
 import os
+import sys
 import nest_asyncio
 
 nest_asyncio.apply()
@@ -37,19 +37,9 @@ from deepeval.tracing.context import update_current_trace
 
 
 # ----------------------------------------------------------------------------
-# Same fake data as agent_plain.py.
+# Same fake data as agent_plain.py (apps/shared_data.py).
 # ----------------------------------------------------------------------------
-ORDERS = {
-    "ORD-1042": {"status": "Shipped",    "eta": "2026-05-13", "category": "Electronics"},
-    "ORD-2099": {"status": "Delivered",  "eta": "2026-05-08", "category": "clothing"},
-    "ORD-7777": {"status": "Processing", "eta": "2026-05-15", "category": "food"},
-}
-
-REFUND_POLICIES = {
-    "electronics": "Electronics can be returned within 15 days, unopened.",
-    "clothing":    "Clothing can be returned within 30 days with tags attached.",
-    "food":        "Food items are non-returnable for safety reasons.",
-}
+from apps.shared_data import ORDERS, REFUND_POLICIES
 
 
 # ----------------------------------------------------------------------------
@@ -82,7 +72,7 @@ llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
 _mcp_tools = asyncio.run(
     MultiServerMCPClient({
         "shopease": {
-            "command": "python",
+            "command": sys.executable,   # same Python/venv as the agent
             "args": [os.path.join(os.path.dirname(os.path.abspath(__file__)), "mcp_server.py")],
             "transport": "stdio",
         }

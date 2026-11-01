@@ -23,7 +23,7 @@ Usage:
     reply, history, tools = chat("What about the refund policy?", history)
 
 How to run standalone:
-    python chatbot.py
+    python -m apps.chatbot.chatbot      (from the deepeval-evals folder)
 """
 
 from dotenv import load_dotenv
@@ -38,18 +38,7 @@ client = OpenAI()
 # ----------------------------------------------------------------------------
 # In-memory data (same as agent_plain.py)
 # ----------------------------------------------------------------------------
-ORDERS = {
-    "ORD-1042": {"status": "Shipped",    "eta": "2026-05-13"},
-    "ORD-2099": {"status": "Delivered",  "eta": "2026-05-08"},
-    "ORD-7777": {"status": "Processing", "eta": "2026-05-15"},
-}
-
-REFUND_POLICIES = {
-    "electronics": "Electronics can be returned within 15 days, unopened.",
-    "clothing":    "Clothing can be returned within 30 days with tags attached.",
-    "food":        "Food items are non-returnable for safety reasons.",
-    "furniture":   "Furniture can be returned within 30 days if unassembled.",
-}
+from apps.shared_data import ORDERS, REFUND_POLICIES
 
 # ----------------------------------------------------------------------------
 # Tool definitions — passed to the OpenAI API
