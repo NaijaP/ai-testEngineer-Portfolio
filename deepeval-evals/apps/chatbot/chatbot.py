@@ -32,8 +32,10 @@ load_dotenv()
 
 import json
 from openai import OpenAI
+from config import AGENT_MODEL
 
-client = OpenAI()
+import os
+client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=os.getenv("GROQ_API_KEY"))
 
 # ----------------------------------------------------------------------------
 # In-memory data (same as agent_plain.py)
@@ -138,7 +140,7 @@ def chat(
 
     while True:
         response = client.chat.completions.create(
-            model="gpt-4o",
+            model=AGENT_MODEL,
             messages=[{"role": "system", "content": SYSTEM_PROMPT}] + history,
             tools=TOOLS,
             tool_choice="auto",

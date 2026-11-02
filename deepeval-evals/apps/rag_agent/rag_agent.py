@@ -23,8 +23,8 @@ load_dotenv()
 
 from langchain_core.tools import tool
 from langchain_core.vectorstores import InMemoryVectorStore
-from langchain_anthropic import ChatAnthropic
-from langchain_openai import OpenAIEmbeddings
+from config import get_agent_llm
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain.agents import create_agent
 
 from deepeval.integrations.langchain import CallbackHandler
@@ -77,7 +77,7 @@ POLICY_DOCS = [
 # ----------------------------------------------------------------------------
 # Build the vector store once at import time.
 # ----------------------------------------------------------------------------
-embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 vector_store = InMemoryVectorStore(embedding=embeddings)
 vector_store.add_texts(POLICY_DOCS)
 
@@ -103,7 +103,7 @@ def search_policies(query: str) -> str:
 # ----------------------------------------------------------------------------
 # Agent
 # ----------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
+llm = get_agent_llm()
 
 agent = create_agent(
     model=llm,

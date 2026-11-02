@@ -13,11 +13,11 @@ It uses Claude to decide which tool to call and to compose the answer.
 """
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from config import get_agent_llm
 
 load_dotenv()
 from langchain_core.tools import tool
-from langchain.agents import create_agent
+
 
 
 # ----------------------------------------------------------------------------
@@ -50,7 +50,7 @@ def get_refund_policy(category: str) -> str:
 # ----------------------------------------------------------------------------
 # The agent — a LangGraph ReAct agent powered by Claude.
 # ----------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
+llm = get_agent_llm()
 
 agent = create_agent(
     model=llm,
