@@ -19,12 +19,11 @@ without ever touching this file again.
 import asyncio
 import os
 import sys
-import nest_asyncio
-
-nest_asyncio.apply()
+import contextvars
+from concurrent.futures import ThreadPoolExecutor
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from config import get_agent_llm
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 load_dotenv()
@@ -66,10 +65,22 @@ def get_refund_policy(category: str) -> str:
 # ----------------------------------------------------------------------------
 # Same agent as agent_plain.py.
 # ----------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
+llm = get_agent_llm()
+
+def _run(coro):
+    """Run async code from normal code, even when an event loop is already running
+    (DeepEval may run one). Replaces nest_asyncio, which breaks on newer Python/Windows."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)                 # usual case: no loop running
+    ctx = contextvars.copy_context()             # keep DeepEval's trace context
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(ctx.run, asyncio.run, coro).result()
+
 
 # Load one extra tool from the MCP server at startup and merge it in.
-_mcp_tools = asyncio.run(
+_mcp_tools = _run(
     MultiServerMCPClient({
         "shopease": {
             "command": sys.executable,   # same Python/venv as the agent
@@ -100,7 +111,7 @@ deepeval_callback = CallbackHandler()
 def support_agent(user_input: str) -> str:
     """Run the agent on a user message and return the final reply."""
     # --- (3) NEW: pass the callback handler in the .invoke() config ------
-    result = asyncio.run(agent.ainvoke(
+    result = _run(agent.ainvoke(
         {"messages": [{"role": "user", "content": user_input}]},
         config={"callbacks": [deepeval_callback]},
     ))

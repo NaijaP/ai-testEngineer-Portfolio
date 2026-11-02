@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent / ".env")
 
-REQUIRED_KEYS = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"]   # agents use Claude, the judge uses OpenAI
+REQUIRED_KEYS = ["GROQ_API_KEY", "GOOGLE_API_KEY"]   # agents use Groq, the judge uses Gemini
 GROUPS = {"agent", "rag", "chatbot", "safety"}
 
 

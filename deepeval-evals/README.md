@@ -3,7 +3,7 @@
 LLM evaluation with [DeepEval](https://github.com/confident-ai/deepeval) for three kinds of AI system:
 a tool-calling agent, a RAG agent and a multi-turn chatbot, plus safety checks.
 
-The systems under test use Claude. The judge that scores them is a different model (`gpt-4o`, set in `config.py`), so a model never grades its own answers.
+The systems under test use Groq. The judge that scores them is a different model (`Gemini`, set in `config.py`), so a model never grades its own answers.
 
 ## Structure
 
