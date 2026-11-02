@@ -14,6 +14,7 @@ It uses Claude to decide which tool to call and to compose the answer.
 
 from dotenv import load_dotenv
 from config import get_agent_llm
+from langchain.agents import create_agent
 
 load_dotenv()
 from langchain_core.tools import tool
@@ -48,7 +49,7 @@ def get_refund_policy(category: str) -> str:
 
 
 # ----------------------------------------------------------------------------
-# The agent — a LangGraph ReAct agent powered by Claude.
+# The agent — a LangGraph ReAct agent powered by Groq.
 # ----------------------------------------------------------------------------
 llm = get_agent_llm()
 

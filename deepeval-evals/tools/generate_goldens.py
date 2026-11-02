@@ -49,8 +49,9 @@ class MiniLMEmbedder(DeepEvalBaseEmbeddingModel):
         from sentence_transformers import SentenceTransformer
         return SentenceTransformer("all-MiniLM-L6-v2")
 
-    def embed_text(self, text): return self.load_model().encode(text).tolist()
-    def embed_texts(self, texts): return [v.tolist() for v in self.load_model().encode(texts)]
+    def embed_text(self, text): return self.model.encode(text).tolist()
+    def embed_texts(self, texts): return [v.tolist() for v in self.model.encode(texts)]
+
     async def a_embed_text(self, text): return self.embed_text(text)
     async def a_embed_texts(self, texts): return self.embed_texts(texts)
     def get_model_name(self): return "all-MiniLM-L6-v2"

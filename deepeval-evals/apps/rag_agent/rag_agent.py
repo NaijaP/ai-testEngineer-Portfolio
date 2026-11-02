@@ -5,7 +5,7 @@ A customer-support agent that answers questions by retrieving from a small
 in-memory policy knowledge base instead of calling fixed lookup functions.
 
 Architecture:
-  - Knowledge base: 9 policy documents stored as embeddings (OpenAI)
+  - Knowledge base: 9 policy documents stored as embeddings
   - Vector store: langchain_core InMemoryVectorStore (no external DB needed)
   - Tool: search_policies(query) — semantic search, returns top-3 chunks
   - LLM: Claude (same as agent_plain.py, just with retrieval instead of hard-coded data)

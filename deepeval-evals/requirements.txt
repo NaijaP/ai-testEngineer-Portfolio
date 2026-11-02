@@ -4,11 +4,10 @@ langchain-mcp-adapters
 langgraph
 langchain-core
 mcp
-nest_asyncio
 openai
 python-dotenv
 pytest
 langchain-groq
 langchain-huggingface
 sentence-transformers
-google.genai
+google-genai

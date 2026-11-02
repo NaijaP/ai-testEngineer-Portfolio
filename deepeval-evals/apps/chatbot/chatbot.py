@@ -1,7 +1,7 @@
 """
 chatbot.py
 ==========
-A multi-turn customer-support chatbot with tool calling, built with GPT-4o.
+A multi-turn customer-support chatbot with tool calling.
 
 Tools available (same data as agent_plain.py):
   - get_order_status(order_id)   → real-time shipping status from in-memory DB
@@ -26,6 +26,7 @@ How to run standalone:
     python -m apps.chatbot.chatbot      (from the deepeval-evals folder)
 """
 
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -34,7 +35,6 @@ import json
 from openai import OpenAI
 from config import AGENT_MODEL
 
-import os
 client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=os.getenv("GROQ_API_KEY"))
 
 # ----------------------------------------------------------------------------
