@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Scripted user turns for the multi-turn chatbot evals.",
+  "conversations": [
+    {"name": "order_eta_and_upgrade",
+     "user_turns": [
+       "Hi! I placed an order last week, the order ID is ORD-1042.",
+       "Is it going to arrive on time?",
+       "What was the ETA you just mentioned?",
+       "Can I upgrade to express shipping?",
+       "Can you check what is the refund status of my order 1042"
+     ],
+     "notes": "Turn 3 checks memory (knowledge retention)."},
+
+      {"name": "order_id_correction",
+       "user_turns": [
+        "Hi, my order ID is ORD-1041.",
+        "Sorry, my mistake. My order ID is actually ORD-7777.",
+        "What is the status of my order?",
+        "And when will it arrive?"
+      ],
+      "notes": "After the correction the bot must use ORD-7777 (Processing, ETA 2026-05-15), not ORD-1042."}
+  ]
+}

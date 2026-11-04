@@ -8,7 +8,7 @@ from config import load_json
 def run_conversation(name: str) -> ConversationalTestCase:
     from apps.chatbot.chatbot import chat
 
-    conversation = next(c for c in load_json("chatbot_conversations_v1.json")["conversations"]
+    conversation = next(c for c in load_json("chatbot_conversations_v2.json")["conversations"]
                         if c["name"] == name)
     turns, history = [], []
     for user_msg in conversation["user_turns"]:
