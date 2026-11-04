@@ -23,4 +23,5 @@ def test_conversation_resolves_issue():
         evaluation_params=[MultiTurnParams.ROLE, MultiTurnParams.CONTENT],
     )
     evaluate(test_cases=[test_case], metrics=[correctness],
-             display_config=DisplayConfig(inspect_after_run=False))
+             display_config=DisplayConfig(inspect_after_run=False,truncate_passing_cases=False,
+                                          file_output_dir="reports/deepeval", file_type="html"))
