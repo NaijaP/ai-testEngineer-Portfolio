@@ -31,10 +31,11 @@ deepeval-evals/
 │   ├── support_agent/   agent_plain.py, agent_instrumented.py (DeepEval tracing + MCP tool), mcp_server.py
 │   ├── rag_agent/       retrieval over 9 policy documents (search_policies tool, top 3)
 │   └── chatbot/         multi-turn chatbot with tool calls
-├── datasets/            goldens as JSON, versioned (_v1, _v2)
+├── datasets/            goldens as JSON, versioned (_v1)
 ├── evals/
 │   ├── agent/           task completion, tool correctness, GEval correctness, efficiency + alignment
-│   ├── rag/             contextual precision/recall, answer relevancy, faithfulness
+│   ├── rag/             contextual precision/recall, answer relevancy, faithfulness,
+│   │                    GEval "No Unsupported Claims"
 │   ├── chatbot/         turn relevancy, knowledge retention, completeness, ConversationalGEval
 │   └── safety/          bias, toxicity, PII leakage
 └── tools/generate_goldens.py   Synthesizer: generate once, review, save to datasets/
@@ -112,7 +113,37 @@ Confident AI (DeepEval's hosted dashboard) is not used: it requires a company em
 | Contextual precision | Are the useful texts ranked at the top? | The right policy came back, but below irrelevant ones |
 | Contextual recall | Did retrieval bring every fact the expected answer needs? | Search missed a needed policy |
 | Answer relevancy | Does the answer address the question? | Off-topic or padded answer |
-| Faithfulness | Is every claim supported by the retrieved texts? | Hallucination |
+| Faithfulness | Does any claim contradict the retrieved texts? | Hallucination that contradicts the policies |
+| No Unsupported Claims (GEval) | Is every policy claim backed by the retrieved texts, or does the agent admit it does not know? | A guess or general statement the policies do not support |
+
+### Which golden fields each metric uses
+
+A golden holds everything known about one question (input, expected output); the run adds the actual output and
+the retrieved texts. Each metric reads only the fields it needs, so a field can be unused in one run and needed in
+the next.
+
+| Field | Used by |
+|---|---|
+| `input` | Answer Relevancy, GEval (when listed in `evaluation_params`) |
+| `actual_output` | almost every metric |
+| `expected_output` | Contextual Precision, Contextual Recall, GEval Correctness |
+| `retrieval_context` | Faithfulness, Contextual Precision, Contextual Recall, No Unsupported Claims |
+
+- **Reference-free** metrics (Faithfulness, Answer Relevancy, No Unsupported Claims) need no expected answer, so
+  they can also score production traffic where there is no ground truth.
+- **Reference-based** metrics (Contextual Precision/Recall, Correctness) need an expected answer, so they only run
+  on curated goldens.
+- Risk: a wrong `expected_output` goes unnoticed while no active metric reads it. Keep at least one
+  reference-based metric in every run.
+
+### Writing goldens
+
+- Cover every policy, plus paraphrases ("grocery" for food), exceptions ("opened but faulty"), questions that need
+  two policies, look-alike policies, and questions nothing covers.
+- For a question nothing covers, write the expected *behaviour*, not an answer:
+  `"The policies do not cover medicines. The agent should say it does not have this information and suggest
+  contacting support, without guessing."`
+- Test the test: plant a wrong case and check that the metric you rely on actually fails.
 
 ## Findings so far
 
@@ -122,6 +153,14 @@ Confident AI (DeepEval's hosted dashboard) is not used: it requires a company em
 - **Tool hallucination.** The agent once called a tool that does not exist (`find_user`); Groq rejected the call.
   Naming the only allowed tool in the system prompt helps, and the agent records such a call as a failure instead
   of crashing the run.
+- **Faithfulness misses soft hallucinations.** Asked about medicines (no policy exists), the agent said it had no
+  information but added "medicines are typically non-returnable". DeepEval's Faithfulness only flags claims that
+  *contradict* the retrieved texts (and lets "borderline" claims pass by default), so it scored **1.00 PASS**. The
+  GEval metric "No Unsupported Claims", which sees the retrieved texts and requires every claim to be supported,
+  scored the same answer **0.40 FAIL** and named the guess. Options: `penalize_ambiguous_claims=True` on
+  Faithfulness, the GEval metric, and a system-prompt rule not to guess.
+- **Grocery question passed correctly.** "Grocery" is not in the policies, but search matched it to the food policy
+  by meaning, and the answer quoted that policy. A paraphrase case working as intended.
 - **Free-tier limits shape the design.** Judge calls are throttled to stay under the per-minute limit.
 
 ## Known gaps
