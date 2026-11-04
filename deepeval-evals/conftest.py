@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent / ".env")
 
-REQUIRED_KEYS = ["GROQ_API_KEY", "GOOGLE_API_KEY"]   # agents use Groq, the judge uses Gemini
+REQUIRED_KEYS = ["GROQ_API_KEY"]   # agent and judge both run on Groq (open-weight models)
 GROUPS = {"agent", "rag", "chatbot", "safety"}
 
 
