@@ -34,10 +34,10 @@ def test_rag_metrics():
     dataset = EvaluationDataset(goldens=load_goldens("rag_goldens_v1.json"))
 
     metrics = [
-        #ContextualPrecisionMetric(threshold=0.7, model=JUDGE_MODEL),
-         #ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
-        #AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
-         FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
+        ContextualPrecisionMetric(threshold=0.7, model=JUDGE_MODEL),
+        ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
+        AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
+        FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
         GEval(
             name="No Unsupported Claims",
             criteria=(
