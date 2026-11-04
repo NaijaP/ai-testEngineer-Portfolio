@@ -3,15 +3,21 @@ config.py
 =========
 Settings shared by all evals: the judge model and where the golden datasets live.
 """
-
+import os
 import json
 from pathlib import Path
-import os
+
+import asyncio
+import threading
+import time
+
+from deepeval.models import LocalModel
 from dotenv import load_dotenv
 load_dotenv()
 
-AGENT_MODEL = "openai/gpt-oss-120b"    # check the current list in console.groq.com
-JUDGE_MODEL_NAME = "gemini-3.5-flash-lite"    # same as ai-agents/shared/llm.py;
+AGENT_MODEL = "qwen/qwen3.8-27b"
+JUDGE_MODEL_NAME = "openai/gpt-oss-120b"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 PROJECT_DIR = Path(__file__).parent
 DATASETS_DIR = PROJECT_DIR / "datasets"
@@ -40,12 +46,36 @@ def load_goldens(file_name: str):
 
 def get_agent_llm():
     from langchain_groq import ChatGroq
-    return ChatGroq(model=AGENT_MODEL, temperature=0)
+    return ChatGroq(model=AGENT_MODEL, temperature=0, reasoning_format="parsed")
+
+
+class ThrottledJudge(LocalModel):
+    """Open-source judge on Groq (OpenAI-compatible API), spaced out to stay under free-tier limits."""
+
+    def __init__(self, *args, requests_per_minute: int = 25, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._gap = 60.0 / requests_per_minute
+        self._lock = threading.Lock()
+        self._next_time = 0.0
+
+    def _wait_turn(self) -> float:
+        with self._lock:
+            now = time.monotonic()
+            start = max(now, self._next_time)
+            self._next_time = start + self._gap
+        return start - now
+
+    def generate(self, *args, **kwargs):
+        time.sleep(self._wait_turn())
+        return super().generate(*args, **kwargs)
+
+    async def a_generate(self, *args, **kwargs):
+        await asyncio.sleep(self._wait_turn())
+        return await super().a_generate(*args, **kwargs)
 
 
 def get_judge():
-    from deepeval.models import GeminiModel
-    return GeminiModel(model=JUDGE_MODEL_NAME, api_key=os.getenv("GOOGLE_API_KEY"), temperature=0)
-
+    return ThrottledJudge(model=JUDGE_MODEL_NAME, base_url=GROQ_BASE_URL,
+                          api_key=os.getenv("GROQ_API_KEY"), temperature=0)
 
 JUDGE_MODEL = get_judge()

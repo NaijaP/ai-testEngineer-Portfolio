@@ -11,6 +11,9 @@ from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import (AnswerRelevancyMetric, ContextualPrecisionMetric,
                               ContextualRecallMetric, FaithfulnessMetric)
 from deepeval.tracing import observe, update_current_trace
+from deepeval.evaluate.configs import DisplayConfig
+from deepeval.metrics import GEval
+from deepeval.test_case import SingleTurnParams
 
 from config import JUDGE_MODEL, load_goldens
 
@@ -21,7 +24,9 @@ def rag_support_agent(user_input: str) -> str:
 
     golden = get_current_golden()
     if golden and golden.expected_output:
+        # write the expected answer onto the trace
         update_current_trace(expected_output=golden.expected_output)
+    # call the real agent
     return _rag_support_agent(user_input)
 
 
@@ -33,6 +38,24 @@ def test_rag_metrics():
         ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
         AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
         FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
+        GEval(
+            name="No Unsupported Claims",
+            criteria=(
+                "Compare the actual output with the retrieval context (the policy texts the agent found). "
+                "Every policy statement in the actual output must be supported by the retrieval context. "
+                "If the retrieval context does not cover the question, the actual output must say the "
+                "information is not available and must NOT add general statements or guesses about what "
+                "the policy might be."
+            ),
+            evaluation_params=[
+                SingleTurnParams.INPUT,
+                SingleTurnParams.ACTUAL_OUTPUT,
+                SingleTurnParams.RETRIEVAL_CONTEXT,
+            ],
+            model=JUDGE_MODEL,
+            threshold=0.7,
+        )
     ]
-    for golden in dataset.evals_iterator(metrics=metrics):
+    for golden in dataset.evals_iterator(metrics=metrics,
+                                         display_config=DisplayConfig(inspect_after_run=False)):
         rag_support_agent(golden.input)

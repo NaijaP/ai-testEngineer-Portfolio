@@ -18,9 +18,7 @@ What's new vs agent_instrumented.py:
 """
 
 from dotenv import load_dotenv
-
 load_dotenv()
-
 from langchain_core.tools import tool
 from langchain_core.vectorstores import InMemoryVectorStore
 from config import get_agent_llm
@@ -110,8 +108,12 @@ agent = create_agent(
     tools=[search_policies],
     system_prompt=(
         "You are a friendly customer-support agent. "
-        "Use the search_policies tool to look up refund, shipping, and order policies. "
-        "Answer only from the retrieved information. Keep replies concise."
+        "The only tool you can call is search_policies. Never call any other tool. "
+        "Use search_policies to look up refund, shipping, and order policies. "
+        "Answer only from the retrieved information. "
+        "If the retrieved information does not cover the question, say you don't have that "
+        "information and suggest contacting support. Do not guess or add general statements. "
+        "Keep replies concise."
     ),
 )
 
@@ -125,7 +127,7 @@ deepeval_callback = CallbackHandler()
 def rag_support_agent(user_input: str) -> str:
     """Run the RAG agent and return the final reply."""
     global _last_retrieved
-    _last_retrieved = []
+    _last_retrieved = []          # clear the texts left over from the previous question
 
     result = agent.invoke(
         {"messages": [{"role": "user", "content": user_input}]},

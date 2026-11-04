@@ -145,6 +145,7 @@ def chat(
             tools=TOOLS,
             tool_choice="auto",
             temperature=0,
+            extra_body={"reasoning_format": "parsed"},
         )
 
         msg = response.choices[0].message
