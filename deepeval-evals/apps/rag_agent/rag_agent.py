@@ -85,7 +85,6 @@ vector_store.add_texts(POLICY_DOCS)
 # Also stashes the retrieved text in a module-level list so the @observe
 # wrapper can forward it to the DeepEval trace as retrieval_context.
 # ----------------------------------------------------------------------------
-#clears the leftover from the previous
 _last_retrieved: list[str] = []
 
 
@@ -128,7 +127,7 @@ deepeval_callback = CallbackHandler()
 def rag_support_agent(user_input: str) -> str:
     """Run the RAG agent and return the final reply."""
     global _last_retrieved
-    _last_retrieved = []
+    _last_retrieved = []          # clear the texts left over from the previous question
 
     result = agent.invoke(
         {"messages": [{"role": "user", "content": user_input}]},
