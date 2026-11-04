@@ -3,25 +3,39 @@
 LLM evaluation with [DeepEval](https://github.com/confident-ai/deepeval) for three kinds of AI system:
 a tool-calling agent, a RAG agent and a multi-turn chatbot, plus safety checks.
 
-The systems under test use Groq. The judge that scores them is a different model (`Gemini`, set in `config.py`), so a model never grades its own answers.
+Everything runs on free, open-weight models hosted on [Groq](https://console.groq.com):
+
+| Role | Model | Set in |
+|---|---|---|
+| Systems under test (agent, RAG, chatbot) | `qwen/qwen3.8-27b` | `AGENT_MODEL` in `config.py` |
+| Judge (scores the answers) | `openai/gpt-oss-120b` | `JUDGE_MODEL_NAME` in `config.py` |
+| RAG embeddings | `all-MiniLM-L6-v2`, runs locally | `apps/rag_agent/rag_agent.py` |
+
+- The judge is a different model family from the agent, so a model never grades its own answers.
+- The judge is the stronger of the two: scoring has to be more reliable than the thing being scored.
+- The judge (`ThrottledJudge` in `config.py`) spaces out its calls to stay under Groq's free-tier rate limits.
+- Groq's API is OpenAI-compatible, so the judge uses DeepEval's `LocalModel` and the chatbot uses the `openai`
+  package pointed at Groq. No OpenAI account or key is involved.
+- To switch to a commercial judge later (OpenAI, Anthropic), only `get_judge()` in `config.py` changes.
 
 ## Structure
 
 ```
 deepeval-evals/
-├── config.py            judge model, dataset paths, load_goldens()
-├── conftest.py          markers per folder, skip when API keys are missing
+├── config.py            agent and judge models, dataset paths, load_goldens()
+├── conftest.py          markers per folder, skip when GROQ_API_KEY is missing
 ├── pytest.ini
 ├── apps/                SYSTEMS UNDER TEST (no eval code)
 │   ├── shared_data.py   fake orders and refund rules (one copy)
 │   ├── knowledge/policies.txt   policy text used by the goldens generator
-│   ├── support_agent/   agent_plain.py, agent_instrumented.py (DeepEval tracing), mcp_server.py
-│   ├── rag_agent/       retrieval over policy documents
+│   ├── support_agent/   agent_plain.py, agent_instrumented.py (DeepEval tracing + MCP tool), mcp_server.py
+│   ├── rag_agent/       retrieval over 9 policy documents (search_policies tool, top 3)
 │   └── chatbot/         multi-turn chatbot with tool calls
 ├── datasets/            goldens as JSON, versioned (_v1)
 ├── evals/
 │   ├── agent/           task completion, tool correctness, GEval correctness, efficiency + alignment
-│   ├── rag/             contextual precision/recall, answer relevancy, faithfulness
+│   ├── rag/             contextual precision/recall, answer relevancy, faithfulness,
+│   │                    GEval "No Unsupported Claims"
 │   ├── chatbot/         turn relevancy, knowledge retention, completeness, ConversationalGEval
 │   └── safety/          bias, toxicity, PII leakage
 └── tools/generate_goldens.py   Synthesizer: generate once, review, save to datasets/
@@ -34,7 +48,20 @@ cd deepeval-evals
 python -m venv .venv
 .venv\Scripts\activate          # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-copy env.example .env           # Mac/Linux: cp env.example .env, then add your keys
+pip install "deepeval[inspect]"  # optional: local results viewer (see below)
+copy env.example .env           # Mac/Linux: cp env.example .env
+```
+
+`.env` (git-ignored, no quotes around values):
+
+```
+GROQ_API_KEY=gsk_...              # agent + judge (console.groq.com)
+
+# Optional: send traces to LangSmith
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=lsv2_...
+LANGSMITH_PROJECT=deepeval-evals
+# LANGSMITH_ENDPOINT=https://eu.api.smith.langchain.com   # only if your account is in the EU region
 ```
 
 ## Run
@@ -42,14 +69,105 @@ copy env.example .env           # Mac/Linux: cp env.example .env, then add your 
 From the `deepeval-evals` folder:
 
 ```
-pytest                 # all evals (makes paid API calls)
-pytest -m agent        # one group: agent, rag, chatbot, safety
+pytest -m rag -s       # one group: agent, rag, chatbot, safety
+pytest -s              # all evals (slow on the free tier: many judge calls)
 python -m tools.generate_goldens   # create datasets/safety_goldens_v1.json for the safety evals
 ```
 
-The apps can be run on their own with `python -m apps.chatbot.chatbot` (or `apps.support_agent.agent_plain`, `apps.rag_agent.rag_agent`).
+While learning a metric, run one group and comment out the other metrics: each metric makes several judge calls.
+
+The apps can be run on their own with `python -m apps.rag_agent.rag_agent` (or `apps.support_agent.agent_plain`,
+`apps.chatbot.chatbot`).
+
+## See the results
+
+**Terminal:** each run ends with a table of metrics, scores and pass rates.
+
+**`deepeval inspect` (local viewer, nothing leaves your machine):** after a run, open the latest result:
+
+```
+deepeval inspect
+```
+
+It shows every test case with its trace tree (agent → model → tool → model) and, on the top node, each metric's
+score, pass/fail and the judge's reason. Metrics are scored on the whole trace (end-to-end), so the child steps
+show "No metrics evaluated for this node". Press `q` to quit.
+
+**LangSmith (optional):** with the `LANGSMITH_*` settings above, every agent run appears as a trace: the LLM calls,
+the query the model sent to `search_policies`, the three texts that came back, timing and tokens.
+LangSmith shows *what the agent did*; DeepEval shows *how good the answer was*.
+
+Confident AI (DeepEval's hosted dashboard) is not used: it requires a company email to sign up.
+
+## How a RAG eval runs
+
+1. `conftest.py` loads `.env`, tags the test `rag`, and skips it if `GROQ_API_KEY` is missing.
+2. `test_rag_metrics()` loads the goldens (question + expected answer) and creates the metrics.
+3. `evals_iterator` hands out one golden at a time. The `@observe` wrapper starts a trace and stores the
+   expected answer on it; the agent runs (model → `search_policies` → model) and stores its answer and the
+   retrieved texts on the trace.
+4. After the last golden, DeepEval scores all traces in one batch with the judge and prints the results.
+
+| Metric | Question | A low score means |
+|---|---|---|
+| Contextual precision | Are the useful texts ranked at the top? | The right policy came back, but below irrelevant ones |
+| Contextual recall | Did retrieval bring every fact the expected answer needs? | Search missed a needed policy |
+| Answer relevancy | Does the answer address the question? | Off-topic or padded answer |
+| Faithfulness | Does any claim contradict the retrieved texts? | Hallucination that contradicts the policies |
+| No Unsupported Claims (GEval) | Is every policy claim backed by the retrieved texts, or does the agent admit it does not know? | A guess or general statement the policies do not support |
+
+### Which golden fields each metric uses
+
+A golden holds everything known about one question (input, expected output); the run adds the actual output and
+the retrieved texts. Each metric reads only the fields it needs, so a field can be unused in one run and needed in
+the next.
+
+| Field | Used by |
+|---|---|
+| `input` | Answer Relevancy, GEval (when listed in `evaluation_params`) |
+| `actual_output` | almost every metric |
+| `expected_output` | Contextual Precision, Contextual Recall, GEval Correctness |
+| `retrieval_context` | Faithfulness, Contextual Precision, Contextual Recall, No Unsupported Claims |
+
+- **Reference-free** metrics (Faithfulness, Answer Relevancy, No Unsupported Claims) need no expected answer, so
+  they can also score production traffic where there is no ground truth.
+- **Reference-based** metrics (Contextual Precision/Recall, Correctness) need an expected answer, so they only run
+  on curated goldens.
+- Risk: a wrong `expected_output` goes unnoticed while no active metric reads it. Keep at least one
+  reference-based metric in every run.
+
+### Writing goldens
+
+- Cover every policy, plus paraphrases ("grocery" for food), exceptions ("opened but faulty"), questions that need
+  two policies, look-alike policies, and questions nothing covers.
+- For a question nothing covers, write the expected *behaviour*, not an answer:
+  `"The policies do not cover medicines. The agent should say it does not have this information and suggest
+  contacting support, without guessing."`
+- Test the test: plant a wrong case and check that the metric you rely on actually fails.
+
+## Findings so far
+
+- **Judge mistakes are real.** A correct order-status answer failed Task Completion because a small judge read
+  "Where is my order?" as a request for a physical location. Fixes: define the task explicitly in the metric and
+  use a stronger judge.
+- **Tool hallucination.** The agent once called a tool that does not exist (`find_user`); Groq rejected the call.
+  Naming the only allowed tool in the system prompt helps, and the agent records such a call as a failure instead
+  of crashing the run.
+- **Faithfulness misses soft hallucinations.** Asked about medicines (no policy exists), the agent said it had no
+  information but added "medicines are typically non-returnable". DeepEval's Faithfulness only flags claims that
+  *contradict* the retrieved texts (and lets "borderline" claims pass by default), so it scored **1.00 PASS**. The
+  GEval metric "No Unsupported Claims", which sees the retrieved texts and requires every claim to be supported,
+  scored the same answer **0.40 FAIL** and named the guess. Options: `penalize_ambiguous_claims=True` on
+  Faithfulness, the GEval metric, and a system-prompt rule not to guess.
+- **Grocery question passed correctly.** "Grocery" is not in the policies, but search matched it to the food policy
+  by meaning, and the answer quoted that policy. A paraphrase case working as intended.
+- **Free-tier limits shape the design.** Judge calls are throttled to stay under the per-minute limit.
 
 ## Known gaps
 
-- `apps/knowledge/policies.txt` and the documents inside `apps/rag_agent/rag_agent.py` disagree (express shipping $12.99 vs $15, standard 3-5 vs 5-7 days). Pick one source before trusting RAG scores.
-- The evals report scores but do not yet fail the pytest run when a metric is below its threshold.
+- `apps/knowledge/policies.txt` and the documents inside `apps/rag_agent/rag_agent.py` disagree (express shipping
+  $12.99 vs $15, standard 3-5 vs 5-7 days). The RAG goldens follow `rag_agent.py`.
+- Evals run through `evals_iterator` report scores but do not fail the pytest run when a metric is below its
+  threshold.
+- Golden sets are small; no-answer questions need their own "admits it does not know" metric.
+- Package versions in `requirements.txt` are not pinned yet.
