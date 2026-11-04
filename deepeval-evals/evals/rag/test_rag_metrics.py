@@ -24,9 +24,9 @@ def rag_support_agent(user_input: str) -> str:
 
     golden = get_current_golden()
     if golden and golden.expected_output:
-        #write the expected answer on to the tarce
+        # write the expected answer onto the trace
         update_current_trace(expected_output=golden.expected_output)
-        #calls the real agen
+    # call the real agent
     return _rag_support_agent(user_input)
 
 
