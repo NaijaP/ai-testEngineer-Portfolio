@@ -24,6 +24,17 @@ DATASETS_DIR = PROJECT_DIR / "datasets"
 KNOWLEDGE_DIR = PROJECT_DIR / "apps" / "knowledge"
 
 
+def _report_display():
+    """How evaluate() shows results: no interactive inspect prompt, full output for passing
+    cases too, and an HTML report per run in reports/deepeval/ (git-ignored)."""
+    from deepeval.evaluate.configs import DisplayConfig
+    return DisplayConfig(inspect_after_run=False, truncate_passing_cases=False,
+                         file_output_dir="reports/deepeval", file_type="html")
+
+
+REPORT_DISPLAY = _report_display()
+
+
 def load_json(file_name: str):
     """Read one file from datasets/."""
     with open(DATASETS_DIR / file_name, encoding="utf-8") as f:

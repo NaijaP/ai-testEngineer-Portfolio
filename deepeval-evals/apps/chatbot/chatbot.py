@@ -152,11 +152,15 @@ def chat(
                 extra_body={"reasoning_format": "parsed"},
             )
         except openai.BadRequestError as err:
-            # The model made a tool call that does not fit the tool (e.g. missing order_id).
-            # Record it as a failed turn instead of crashing the whole conversation.
-            if "tool call validation failed" not in str(err):
+            # Groq rejects a bad tool call (unknown tool, missing argument, or a call it cannot
+            # parse) with code "tool_use_failed". Record it as a failed turn instead of crashing
+            # the whole conversation; any other 400 is a real error and is raised.
+            body = err.body if isinstance(err.body, dict) else {}
+            code = getattr(err, "code", None) or body.get("code")
+            if code != "tool_use_failed" and "tool call validation failed" not in str(err):
                 raise
             print(f"[chatbot] invalid tool call: {err}")
+            print(f"[chatbot] model tried: {body.get('failed_generation')}")
             reply = "AGENT ERROR: the assistant made an invalid tool call."
             history = history + [{"role": "assistant", "content": reply}]
             return reply, history, tools_called

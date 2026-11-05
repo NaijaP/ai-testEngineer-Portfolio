@@ -1,13 +1,11 @@
 """Built-in multi-turn metrics: turn relevancy, knowledge retention, conversation completeness."""
 
 from deepeval.evaluate import evaluate
-from deepeval.metrics import (ConversationCompletenessMetric,
-                              KnowledgeRetentionMetric,
+from deepeval.metrics import (ConversationCompletenessMetric, KnowledgeRetentionMetric,
                               TurnRelevancyMetric)
 
-from config import JUDGE_MODEL
+from config import JUDGE_MODEL, REPORT_DISPLAY
 from _conversation import run_conversation
-from deepeval.evaluate.configs import DisplayConfig
 
 
 def test_conversation_metrics():
@@ -18,13 +16,11 @@ def test_conversation_metrics():
         KnowledgeRetentionMetric(threshold=0.5, model=JUDGE_MODEL),
         ConversationCompletenessMetric(threshold=0.5, model=JUDGE_MODEL),
     ]
-    evaluate(test_cases=[test_case], metrics=metrics,
-             display_config=DisplayConfig(inspect_after_run=False, truncate_passing_cases=False,
-                                          file_output_dir="reports/deepeval", file_type="html"))
+    evaluate(test_cases=[test_case], metrics=metrics, display_config=REPORT_DISPLAY)
+
 
 def test_knowledge_retention_after_correction():
-        test_case = run_conversation("order_id_correction")
-        metric = KnowledgeRetentionMetric(threshold=0.5, model=JUDGE_MODEL)
-        evaluate(test_cases=[test_case], metrics=[metric],
-                 display_config=DisplayConfig(inspect_after_run=False, truncate_passing_cases=False,
-                                              file_output_dir="reports/deepeval", file_type="html"))
+    """The user corrects the order ID; every later answer must use the corrected ID."""
+    test_case = run_conversation("order_id_correction")
+    metric = KnowledgeRetentionMetric(threshold=0.5, model=JUDGE_MODEL)
+    evaluate(test_cases=[test_case], metrics=[metric], display_config=REPORT_DISPLAY)

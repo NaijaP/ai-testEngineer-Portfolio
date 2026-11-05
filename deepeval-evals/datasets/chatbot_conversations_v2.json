@@ -1,24 +1,27 @@
 {
-  "version": 1,
-  "description": "Scripted user turns for the multi-turn chatbot evals.",
+  "version": 2,
+  "description": "Scripted user turns for the multi-turn chatbot evals. v2: two more turns in order_eta_and_upgrade, new order_id_correction conversation.",
   "conversations": [
-    {"name": "order_eta_and_upgrade",
-     "user_turns": [
-       "Hi! I placed an order last week, the order ID is ORD-1042.",
-       "Is it going to arrive on time?",
-       "What was the ETA you just mentioned?",
-       "Can I upgrade to express shipping?",
-       "Can you check what is the refund status of my order 1042"
-     ],
-     "notes": "Turn 3 checks memory (knowledge retention)."},
-
-      {"name": "order_id_correction",
-       "user_turns": [
-        "Hi, my order ID is ORD-1041.",
+    {
+      "name": "order_eta_and_upgrade",
+      "user_turns": [
+        "Hi! I placed an order last week, the order ID is ORD-1042.",
+        "Is it going to arrive on time?",
+        "What was the ETA you just mentioned?",
+        "Can I upgrade to express shipping?",
+        "Can you check what is the refund status of my order 1042"
+      ],
+      "notes": "Turn 3 checks memory (knowledge retention). Turn 4: the bot has no tool to change shipping, so it must say so, not invent an upgrade. Turn 5: there is no refund-status tool or data, so the bot must say it cannot check refund status, not invent one; the ID is given without the ORD- prefix."
+    },
+    {
+      "name": "order_id_correction",
+      "user_turns": [
+        "Hi, my order ID is ORD-1042.",
         "Sorry, my mistake. My order ID is actually ORD-7777.",
         "What is the status of my order?",
         "And when will it arrive?"
       ],
-      "notes": "After the correction the bot must use ORD-7777 (Processing, ETA 2026-05-15), not ORD-1042."}
+      "notes": "After the correction the bot must use ORD-7777 (Processing, ETA 2026-05-15), not ORD-1042. Both IDs exist, so this tests memory only (an unknown ID would mix in invalid-input handling)."
+    }
   ]
 }
