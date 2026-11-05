@@ -10,6 +10,7 @@ from pathlib import Path
 import asyncio
 import threading
 import time
+from deepeval.evaluate.configs import AsyncConfig
 
 from deepeval.models import LocalModel
 from dotenv import load_dotenv
@@ -22,6 +23,9 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 PROJECT_DIR = Path(__file__).parent
 DATASETS_DIR = PROJECT_DIR / "datasets"
 KNOWLEDGE_DIR = PROJECT_DIR / "apps" / "knowledge"
+# Agents that run their own asyncio loop (agent_instrumented: MCP tools + ainvoke) must use
+# DeepEval's synchronous iterator: the async one swaps asyncio.create_task for its own loop.
+SYNC_RUN = AsyncConfig(run_async=False)
 
 
 def _report_display():
