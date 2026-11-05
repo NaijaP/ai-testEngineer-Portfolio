@@ -4,7 +4,7 @@ from deepeval.evaluate import evaluate
 from deepeval.metrics import ConversationalGEval
 from deepeval.test_case import MultiTurnParams
 
-from config import JUDGE_MODEL
+from config import JUDGE_MODEL, REPORT_DISPLAY
 from _conversation import run_conversation
 
 
@@ -21,4 +21,4 @@ def test_conversation_resolves_issue():
         threshold=0.80,
         evaluation_params=[MultiTurnParams.ROLE, MultiTurnParams.CONTENT],
     )
-    evaluate(test_cases=[test_case], metrics=[correctness])
+    evaluate(test_cases=[test_case], metrics=[correctness], display_config=REPORT_DISPLAY)

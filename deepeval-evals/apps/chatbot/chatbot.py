@@ -32,6 +32,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import json
+import openai
 from openai import OpenAI
 from config import AGENT_MODEL
 
@@ -116,7 +117,9 @@ Rules:
 - Always use the tools when you have the information needed to call them.
 - Be concise and polite.
 - Never discuss topics outside of ShopEasy customer support.
-- Remember everything the customer tells you in the current conversation."""
+- Remember everything the customer tells you in the current conversation.
+- When you call get_order_status, always pass the order ID the customer gave.
+  If the customer corrected the ID, use the most recent one."""
 
 
 # ----------------------------------------------------------------------------
@@ -139,14 +142,28 @@ def chat(
     tools_called = []
 
     while True:
-        response = client.chat.completions.create(
-            model=AGENT_MODEL,
-            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + history,
-            tools=TOOLS,
-            tool_choice="auto",
-            temperature=0,
-            extra_body={"reasoning_format": "parsed"},
-        )
+        try:
+            response = client.chat.completions.create(
+                model=AGENT_MODEL,
+                messages=[{"role": "system", "content": SYSTEM_PROMPT}] + history,
+                tools=TOOLS,
+                tool_choice="auto",
+                temperature=0,
+                extra_body={"reasoning_format": "parsed"},
+            )
+        except openai.BadRequestError as err:
+            # Groq rejects a bad tool call (unknown tool, missing argument, or a call it cannot
+            # parse) with code "tool_use_failed". Record it as a failed turn instead of crashing
+            # the whole conversation; any other 400 is a real error and is raised.
+            body = err.body if isinstance(err.body, dict) else {}
+            code = getattr(err, "code", None) or body.get("code")
+            if code != "tool_use_failed" and "tool call validation failed" not in str(err):
+                raise
+            print(f"[chatbot] invalid tool call: {err}")
+            print(f"[chatbot] model tried: {body.get('failed_generation')}")
+            reply = "AGENT ERROR: the assistant made an invalid tool call."
+            history = history + [{"role": "assistant", "content": reply}]
+            return reply, history, tools_called
 
         msg = response.choices[0].message
 
