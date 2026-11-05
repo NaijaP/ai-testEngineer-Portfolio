@@ -1,12 +1,16 @@
 """Custom correctness metric (GEval): does the answer carry the same facts as the expected output?"""
 
+import pytest
+
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import GEval
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 
-from config import JUDGE_MODEL, load_goldens
+from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
+
+GOLDENS = [g for g in load_goldens("agent_goldens_v1.json") if g.expected_output]
 
 
 @observe(name="support_agent")
@@ -19,9 +23,9 @@ def support_agent(user_input: str) -> str:
     return _support_agent(user_input)
 
 
-def test_answer_matches_expected_facts():
-    goldens = [g for g in load_goldens("agent_goldens_v1.json") if g.expected_output]
-    dataset = EvaluationDataset(goldens=goldens)
+@pytest.mark.parametrize("golden", GOLDENS, ids=[f"golden{i}" for i in range(1, len(GOLDENS) + 1)])
+def test_answer_matches_expected_facts(golden, pause_between_goldens):
+    dataset = EvaluationDataset(goldens=[golden])
 
     correctness = GEval(
         name="Correctness",
@@ -38,5 +42,6 @@ def test_answer_matches_expected_facts():
             SingleTurnParams.ACTUAL_OUTPUT,
         ],
     )
-    for golden in dataset.evals_iterator(metrics=[correctness]):
-        support_agent(golden.input)
+    for g in dataset.evals_iterator(metrics=[correctness], async_config=SYNC_RUN,
+                                    display_config=REPORT_DISPLAY):
+        support_agent(g.input)

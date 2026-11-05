@@ -6,9 +6,12 @@ Shared pytest setup for the evals.
 - Each test gets a marker from its folder: evals/agent -> agent, evals/rag -> rag, ...
   so you can run one group with `pytest -m rag`.
 - If an API key is missing, the evals are skipped instead of failing on the first call.
+- `pause_between_goldens`: evals that run one golden per test wait between goldens, so the
+  free-tier judge stays under Groq's per-minute limits (EVAL_PAUSE_SECONDS, default 60).
 """
 
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -28,3 +31,17 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(getattr(pytest.mark, group))
         if missing:
             item.add_marker(pytest.mark.skip(reason=f"missing {', '.join(missing)} (see env.example)"))
+
+
+PAUSE_SECONDS = int(os.getenv("EVAL_PAUSE_SECONDS", "60"))   # 0 on a paid tier
+_pause_state = {"first": True}
+
+
+@pytest.fixture
+def pause_between_goldens():
+    """Wait before every golden except the first, so the judge's token budget can refill."""
+    if not _pause_state["first"] and PAUSE_SECONDS > 0:
+        print(f"\n[pause] waiting {PAUSE_SECONDS}s before the next golden (EVAL_PAUSE_SECONDS)")
+        time.sleep(PAUSE_SECONDS)
+    _pause_state["first"] = False
+    yield

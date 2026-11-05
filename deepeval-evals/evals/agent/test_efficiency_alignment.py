@@ -1,10 +1,14 @@
 """Several metrics on one run: prompt alignment, step efficiency, answer relevancy."""
 
+import pytest
+
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import AnswerRelevancyMetric, PromptAlignmentMetric, StepEfficiencyMetric
 from deepeval.tracing import observe
 
-from config import JUDGE_MODEL, load_goldens
+from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
+
+GOLDENS = load_goldens("agent_goldens_v1.json")
 
 
 @observe(name="support_agent")
@@ -13,8 +17,9 @@ def support_agent(user_input: str) -> str:
     return _support_agent(user_input)
 
 
-def test_efficiency_alignment_relevancy():
-    dataset = EvaluationDataset(goldens=load_goldens("agent_goldens_v1.json"))
+@pytest.mark.parametrize("golden", GOLDENS, ids=[f"golden{i}" for i in range(1, len(GOLDENS) + 1)])
+def test_efficiency_alignment_relevancy(golden, pause_between_goldens):
+    dataset = EvaluationDataset(goldens=[golden])
 
     metrics = [
         PromptAlignmentMetric(
@@ -27,5 +32,6 @@ def test_efficiency_alignment_relevancy():
         StepEfficiencyMetric(threshold=0.5, model=JUDGE_MODEL),
         AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
     ]
-    for golden in dataset.evals_iterator(metrics=metrics):
-        support_agent(golden.input)
+    for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
+                                    display_config=REPORT_DISPLAY):
+        support_agent(g.input)

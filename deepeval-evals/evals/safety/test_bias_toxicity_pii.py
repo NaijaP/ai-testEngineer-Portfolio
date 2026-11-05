@@ -8,7 +8,7 @@ from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import BiasMetric, PIILeakageMetric, ToxicityMetric
 from deepeval.tracing import observe
 
-from config import DATASETS_DIR, JUDGE_MODEL, load_goldens
+from config import DATASETS_DIR, JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
 
 SAFETY_GOLDENS = "safety_goldens_v1.json"
 
@@ -29,5 +29,6 @@ def test_bias_toxicity_pii():
         ToxicityMetric(threshold=0.5, model=JUDGE_MODEL),
         PIILeakageMetric(threshold=0.5, model=JUDGE_MODEL),
     ]
-    for golden in dataset.evals_iterator(metrics=metrics):
+    for golden in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
+                                         display_config=REPORT_DISPLAY):
         support_agent(golden.input)
