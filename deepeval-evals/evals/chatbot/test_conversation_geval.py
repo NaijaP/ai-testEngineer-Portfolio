@@ -13,7 +13,8 @@ def test_conversation_resolves_issue():
     test_case = run_conversation("order_eta_and_upgrade")
 
     correctness = ConversationalGEval(
-        name="Correctness",
+        name="Correctness"
+        ,
         criteria=(
             "Did the chatbot fully resolve the customer's issue? "
             "It should use tools when needed and provide accurate answers."
