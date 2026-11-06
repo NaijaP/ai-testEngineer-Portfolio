@@ -149,6 +149,7 @@ def chat(
                 tools=TOOLS,
                 tool_choice="auto",
                 temperature=0,
+                max_tokens=700,     # free-tier Qwen: ~1,000 output tokens per minute
                 extra_body={"reasoning_format": "parsed"},
             )
         except openai.BadRequestError as err:

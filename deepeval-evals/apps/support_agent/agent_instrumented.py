@@ -20,6 +20,7 @@ import asyncio
 import os
 import sys
 import contextvars
+import groq
 from concurrent.futures import ThreadPoolExecutor
 
 from dotenv import load_dotenv
@@ -108,14 +109,26 @@ agent = create_agent(
 deepeval_callback = CallbackHandler()
 
 
+import groq   # add at the top with the other imports
+
+
 def support_agent(user_input: str) -> str:
     """Run the agent on a user message and return the final reply."""
-    # --- (3) NEW: pass the callback handler in the .invoke() config ------
-    result = _run(agent.ainvoke(
-        {"messages": [{"role": "user", "content": user_input}]},
-        config={"callbacks": [deepeval_callback]},
-    ))
-    reply = result["messages"][-1].content
+    try:
+        result = _run(agent.ainvoke(
+            {"messages": [{"role": "user", "content": user_input}]},
+            config={"callbacks": [deepeval_callback]},
+        ))
+        reply = result["messages"][-1].content
+    except groq.BadRequestError as err:
+        # Groq rejects a malformed or invalid tool call with code "tool_use_failed".
+        # Record it as the agent's answer so the evals score it, instead of crashing the run.
+        body = err.body if isinstance(err.body, dict) else {}
+        info = body.get("error", body)
+        if getattr(err, "code", None) != "tool_use_failed" and info.get("code") != "tool_use_failed":
+            raise
+        print(f"[support_agent] invalid tool call: {info.get('failed_generation')}")
+        reply = "AGENT ERROR: the assistant made an invalid tool call."
     update_current_trace(output=reply)
     return reply
 

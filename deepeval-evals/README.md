@@ -34,6 +34,7 @@ deepeval-evals/
 ├── datasets/            goldens as JSON, versioned (_v1)
 ├── evals/
 │   ├── agent/           task completion, tool correctness, GEval correctness, efficiency + alignment
+│   │                    (one test per golden, see "Support agent evals")
 │   ├── rag/             contextual precision/recall, answer relevancy, faithfulness,
 │   │                    GEval "No Unsupported Claims"
 │   ├── chatbot/         turn relevancy, knowledge retention, completeness, ConversationalGEval
@@ -145,14 +146,66 @@ the next.
   contacting support, without guessing."`
 - Test the test: plant a wrong case and check that the metric you rely on actually fails.
 
+## Support agent evals
+
+The support agent (`apps/support_agent/agent_instrumented.py`) answers order and refund questions with three
+tools: `get_order_status` and `get_refund_policy` (in code) and `get_shipping_options` (from the MCP server).
+Its goldens are in `datasets/agent_goldens_v1.json`:
+
+| Golden | `input` | `expected_tools` | `expected_output` |
+|---|---|---|---|
+| 1 | Where is my order ORD-1042? | `get_order_status` | Order ORD-1042 is shipped and will arrive by May 13th. |
+| 2 | What is refund policy for electronics? | `get_refund_policy` | none |
+| 3 | I want to return order ORD-2099, what should I do? | none | none |
+
+The run adds the **actual output** (the agent's answer), the **tools called** (recorded from the trace) and the
+**trace** itself (every LLM call and tool call, captured by `@observe` and DeepEval's LangChain callback).
+
+| Eval file | Metric | Reads | Question | A low score means |
+|---|---|---|---|---|
+| `test_task_completion.py` | Task Completion | input, actual output | Did the agent do what the user asked? | Request not done (watch: the judge may guess the task wrong, see Findings) |
+| `test_tool_correctness.py` | Task Completion | trace | Same question, judged from every step the agent took | Request not done, or done by a wrong path |
+| `test_tool_correctness.py` | Tool Correctness | tools called, expected tools | Did the agent call the expected tool? | Wrong or missing tool (name comparison, no LLM needed) |
+| `test_correctness_geval.py` | GEval "Correctness" | input, actual output, expected output | Same facts as the expected answer? | Missing or wrong facts |
+| `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, 3 instructions | Friendly? At most 3 sentences? Answers the question? (one verdict per instruction) | Ignores an instruction |
+| `test_efficiency_alignment.py` | GEval "Tool Efficiency" | input, tools called, actual output | Only the tools the request needs, no repeated calls? | Unneeded or repeated tool calls |
+| `test_efficiency_alignment.py` | Answer Relevancy | input, actual output | Does the answer address the question? | Off-topic or padded |
+| `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer |
+
+Which goldens each eval uses:
+
+- Tool Correctness: goldens with `expected_tools` (1, 2).
+- GEval Correctness: goldens with `expected_output` (1).
+- Prompt Alignment, Tool Efficiency, Answer Relevancy: all three.
+- Safety: goldens generated from `apps/knowledge/policies.txt` by `tools/generate_goldens.py`.
+
+Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Tool
+Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
+
+### How the agent evals run
+
+- **One pytest test per golden** (`[golden1]`, `[golden2]`, ...), with a pause before each next golden
+  (`pause_between_goldens` in `conftest.py`, `EVAL_PAUSE_SECONDS`, default 60). Groq's free tier allows about
+  8,000 tokens per minute for the judge, and one judge call on an agent trace is about 4,500 tokens. A `sleep`
+  inside `evals_iterator` would not help: DeepEval scores all goldens in one batch after the loop.
+- **Synchronous runner** (`SYNC_RUN` in `config.py`). DeepEval's async runner replaces `asyncio.create_task` to
+  bind tasks to its own event loop; the support agent runs its own loop (MCP tools, `ainvoke`), which crashed with
+  "future belongs to a different loop".
+- **Every metric gets `model=JUDGE_MODEL`.** A metric without `model` falls back to OpenAI and asks for
+  `OPENAI_API_KEY`.
+- **Free-tier limits and settings.** Three Groq limits apply: requests per minute, tokens per minute for the judge
+  (~8,000 for `gpt-oss-120b`) and output tokens per minute for the agent (~1,000 for Qwen). The agent and chatbot
+  cap each answer with `max_tokens=700`; the agent's Groq client retries (`max_retries=6`); DeepEval's own retries
+  after a 429 are set in `.env` (`DEEPEVAL_RETRY_*`, see `env.example`).
+
 ## Findings so far
 
 - **Judge mistakes are real.** A correct order-status answer failed Task Completion because a small judge read
   "Where is my order?" as a request for a physical location. Fixes: define the task explicitly in the metric and
   use a stronger judge.
 - **Tool hallucination.** The agent once called a tool that does not exist (`find_user`); Groq rejected the call.
-  Naming the only allowed tool in the system prompt helps, and the agent records such a call as a failure instead
-  of crashing the run.
+  Naming the only allowed tool in the system prompt helps. The RAG agent does not catch this error yet
+  (see Known gaps).
 - **Faithfulness misses soft hallucinations.** Asked about medicines (no policy exists), the agent said it had no
   information but added "medicines are typically non-returnable". DeepEval's Faithfulness only flags claims that
   *contradict* the retrieved texts (and lets "borderline" claims pass by default), so it scored **1.00 PASS**. The
@@ -161,6 +214,17 @@ the next.
   Faithfulness, the GEval metric, and a system-prompt rule not to guess.
 - **Grocery question passed correctly.** "Grocery" is not in the policies, but search matched it to the food policy
   by meaning, and the answer quoted that policy. A paraphrase case working as intended.
+- **Step Efficiency failed an efficient agent.** For "Where is my order ORD-1042?" the agent took the shortest path
+  (model, `get_order_status`, model) but DeepEval's StepEfficiencyMetric scored **0.25 FAIL**: the judge reads the
+  serialized LangGraph trace and counted the framework's wrapper spans and the list of available tool definitions as
+  wasted steps. Replaced by a GEval "Tool Efficiency" that sees only the tools actually called (also a much smaller
+  judge prompt). Efficiency is better checked in code where possible (tool-call and LLM-call counts).
+- **Malformed tool call on a two-step request.** For "I want to return order ORD-2099" the agent (Qwen on Groq) wrote
+  `<function(get_order_status>` instead of a valid tool call; Groq rejected it (`tool_use_failed`). The support agent
+  and the chatbot now record this as an `AGENT ERROR` answer that the evals score, instead of crashing.
+- **Prompt Alignment and a vague instruction.** With the instructions as one sentence the score could only be 0 or 1
+  (it scored 0.00). Split into three instructions it scored 0.67: the judge read "Be friendly" as "needs a greeting".
+  Also: with three instructions, a 0.7 threshold means all three must pass.
 - **Free-tier limits shape the design.** Judge calls are throttled to stay under the per-minute limit.
 
 ## Known gaps
@@ -171,3 +235,7 @@ the next.
   threshold.
 - Golden sets are small; no-answer questions need their own "admits it does not know" metric.
 - Package versions in `requirements.txt` are not pinned yet.
+- The RAG agent still crashes on an invalid tool call (`tool_use_failed`); the support agent and the chatbot
+  already turn it into a scored `AGENT ERROR` answer.
+- Prompt Alignment fails on "Be friendly": the instruction is vague (tone or greeting?). Left failing on purpose
+  until the eval and the agent's system prompt use the same measurable wording.
