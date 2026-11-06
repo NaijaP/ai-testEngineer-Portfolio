@@ -25,8 +25,9 @@ def test_efficiency_alignment_relevancy(golden, pause_between_goldens):
     metrics = [
         PromptAlignmentMetric(
             prompt_instructions=[
-                "You are a friendly customer-support agent. "
-                "Keep replies short and helpful."
+                "Be friendly.",
+                "Keep replies short: at most 3 sentences.",
+                "Be helpful: answer the question that was asked.",
             ],
             threshold=0.7, model=JUDGE_MODEL,
         ),
