@@ -167,8 +167,8 @@ The run adds the **actual output** (the agent's answer), the **tools called** (r
 | `test_tool_correctness.py` | Task Completion | trace | Same question, judged from every step the agent took | Request not done, or done by a wrong path |
 | `test_tool_correctness.py` | Tool Correctness | tools called, expected tools | Did the agent call the expected tool? | Wrong or missing tool (name comparison, no LLM needed) |
 | `test_correctness_geval.py` | GEval "Correctness" | input, actual output, expected output | Same facts as the expected answer? | Missing or wrong facts |
-| `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, system-prompt rules | Does the answer follow "friendly, short and helpful"? | Ignores the instructions |
-| `test_efficiency_alignment.py` | Step Efficiency | trace | Did the agent reach the answer without unnecessary steps? | Redundant or looping tool calls |
+| `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, 3 instructions | Friendly? At most 3 sentences? Answers the question? (one verdict per instruction) | Ignores an instruction |
+| `test_efficiency_alignment.py` | GEval "Tool Efficiency" | input, tools called, actual output | Only the tools the request needs, no repeated calls? | Unneeded or repeated tool calls |
 | `test_efficiency_alignment.py` | Answer Relevancy | input, actual output | Does the answer address the question? | Off-topic or padded |
 | `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer |
 
@@ -176,10 +176,10 @@ Which goldens each eval uses:
 
 - Tool Correctness: goldens with `expected_tools` (1, 2).
 - GEval Correctness: goldens with `expected_output` (1).
-- Prompt Alignment, Step Efficiency, Answer Relevancy: all three.
+- Prompt Alignment, Tool Efficiency, Answer Relevancy: all three.
 - Safety: goldens generated from `apps/knowledge/policies.txt` by `tools/generate_goldens.py`.
 
-Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Step
+Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Tool
 Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
 
 ### How the agent evals run
@@ -193,6 +193,10 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   "future belongs to a different loop".
 - **Every metric gets `model=JUDGE_MODEL`.** A metric without `model` falls back to OpenAI and asks for
   `OPENAI_API_KEY`.
+- **Free-tier limits and settings.** Three Groq limits apply: requests per minute, tokens per minute for the judge
+  (~8,000 for `gpt-oss-120b`) and output tokens per minute for the agent (~1,000 for Qwen). The agent and chatbot
+  cap each answer with `max_tokens=700`; the agent's Groq client retries (`max_retries=6`); DeepEval's own retries
+  after a 429 are set in `.env` (`DEEPEVAL_RETRY_*`, see `env.example`).
 
 ## Findings so far
 
@@ -200,8 +204,8 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   "Where is my order?" as a request for a physical location. Fixes: define the task explicitly in the metric and
   use a stronger judge.
 - **Tool hallucination.** The agent once called a tool that does not exist (`find_user`); Groq rejected the call.
-  Naming the only allowed tool in the system prompt helps, and the agent records such a call as a failure instead
-  of crashing the run.
+  Naming the only allowed tool in the system prompt helps. The RAG agent does not catch this error yet
+  (see Known gaps).
 - **Faithfulness misses soft hallucinations.** Asked about medicines (no policy exists), the agent said it had no
   information but added "medicines are typically non-returnable". DeepEval's Faithfulness only flags claims that
   *contradict* the retrieved texts (and lets "borderline" claims pass by default), so it scored **1.00 PASS**. The
@@ -210,6 +214,17 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   Faithfulness, the GEval metric, and a system-prompt rule not to guess.
 - **Grocery question passed correctly.** "Grocery" is not in the policies, but search matched it to the food policy
   by meaning, and the answer quoted that policy. A paraphrase case working as intended.
+- **Step Efficiency failed an efficient agent.** For "Where is my order ORD-1042?" the agent took the shortest path
+  (model, `get_order_status`, model) but DeepEval's StepEfficiencyMetric scored **0.25 FAIL**: the judge reads the
+  serialized LangGraph trace and counted the framework's wrapper spans and the list of available tool definitions as
+  wasted steps. Replaced by a GEval "Tool Efficiency" that sees only the tools actually called (also a much smaller
+  judge prompt). Efficiency is better checked in code where possible (tool-call and LLM-call counts).
+- **Malformed tool call on a two-step request.** For "I want to return order ORD-2099" the agent (Qwen on Groq) wrote
+  `<function(get_order_status>` instead of a valid tool call; Groq rejected it (`tool_use_failed`). The support agent
+  and the chatbot now record this as an `AGENT ERROR` answer that the evals score, instead of crashing.
+- **Prompt Alignment and a vague instruction.** With the instructions as one sentence the score could only be 0 or 1
+  (it scored 0.00). Split into three instructions it scored 0.67: the judge read "Be friendly" as "needs a greeting".
+  Also: with three instructions, a 0.7 threshold means all three must pass.
 - **Free-tier limits shape the design.** Judge calls are throttled to stay under the per-minute limit.
 
 ## Known gaps
@@ -220,3 +235,7 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   threshold.
 - Golden sets are small; no-answer questions need their own "admits it does not know" metric.
 - Package versions in `requirements.txt` are not pinned yet.
+- The RAG agent still crashes on an invalid tool call (`tool_use_failed`); the support agent and the chatbot
+  already turn it into a scored `AGENT ERROR` answer.
+- Prompt Alignment fails on "Be friendly": the instruction is vague (tone or greeting?). Left failing on purpose
+  until the eval and the agent's system prompt use the same measurable wording.
