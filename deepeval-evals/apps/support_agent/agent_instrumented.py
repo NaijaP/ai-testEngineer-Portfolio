@@ -22,6 +22,7 @@ import sys
 import contextvars
 from concurrent.futures import ThreadPoolExecutor
 
+import groq
 from dotenv import load_dotenv
 from config import get_agent_llm
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -110,12 +111,22 @@ deepeval_callback = CallbackHandler()
 
 def support_agent(user_input: str) -> str:
     """Run the agent on a user message and return the final reply."""
-    # --- (3) NEW: pass the callback handler in the .invoke() config ------
-    result = _run(agent.ainvoke(
-        {"messages": [{"role": "user", "content": user_input}]},
-        config={"callbacks": [deepeval_callback]},
-    ))
-    reply = result["messages"][-1].content
+    try:
+        # --- (3) NEW: pass the callback handler in the .invoke() config ------
+        result = _run(agent.ainvoke(
+            {"messages": [{"role": "user", "content": user_input}]},
+            config={"callbacks": [deepeval_callback]},
+        ))
+        reply = result["messages"][-1].content
+    except groq.BadRequestError as err:
+        # Groq rejects a malformed or invalid tool call with code "tool_use_failed".
+        # Record it as the agent's answer so the evals score it, instead of crashing the run.
+        body = err.body if isinstance(err.body, dict) else {}
+        info = body.get("error", body)
+        if getattr(err, "code", None) != "tool_use_failed" and info.get("code") != "tool_use_failed":
+            raise
+        print(f"[support_agent] invalid tool call: {info.get('failed_generation')}")
+        reply = "AGENT ERROR: the assistant made an invalid tool call."
     update_current_trace(output=reply)
     return reply
 
