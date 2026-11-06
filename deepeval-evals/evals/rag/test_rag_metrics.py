@@ -4,18 +4,25 @@ Contextual precision: are the relevant chunks ranked at the top?
 Contextual recall:    did retrieval bring back everything the expected answer needs?
 Answer relevancy:     does the answer address the question?
 Faithfulness:         is the answer supported by the retrieved chunks (no hallucination)?
+No Unsupported Claims (GEval): every policy claim backed by the retrieved texts, or an honest "not available".
+
+One pytest test per golden (pause in between, see conftest.py); the test FAILS when a metric
+is below its threshold.
 """
+
+import pytest                                                      # NEW
 
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import (AnswerRelevancyMetric, ContextualPrecisionMetric,
-                              ContextualRecallMetric, FaithfulnessMetric)
-from deepeval.tracing import observe, update_current_trace
-from deepeval.evaluate.configs import DisplayConfig
-from deepeval.metrics import GEval
+                              ContextualRecallMetric, FaithfulnessMetric, GEval)   # CHANGED: GEval here
 from deepeval.test_case import SingleTurnParams
+from deepeval.tracing import observe, update_current_trace
 
-from config import JUDGE_MODEL, load_goldens
+from config import (JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN,        # CHANGED
+                    assert_metrics_passed, load_goldens)
+
+GOLDENS = load_goldens("rag_goldens_v1.json")                     # NEW: loaded once, one test each
 
 
 @observe(name="rag_support_agent")
@@ -30,14 +37,15 @@ def rag_support_agent(user_input: str) -> str:
     return _rag_support_agent(user_input)
 
 
-def test_rag_metrics():
-    dataset = EvaluationDataset(goldens=load_goldens("rag_goldens_v1.json"))
+@pytest.mark.parametrize("golden", GOLDENS, ids=[f"golden{i}" for i in range(1, len(GOLDENS) + 1)])  # NEW
+def test_rag_metrics(golden, pause_between_goldens):              # CHANGED: one golden per test
+    dataset = EvaluationDataset(goldens=[golden])                  # CHANGED: just this golden
 
     metrics = [
         ContextualPrecisionMetric(threshold=0.7, model=JUDGE_MODEL),
-        ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
-        AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
-        FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL, include_reason=True),
+        ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL),
+        AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
+        FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL),
         GEval(
             name="No Unsupported Claims",
             criteria=(
@@ -54,8 +62,12 @@ def test_rag_metrics():
             ],
             model=JUDGE_MODEL,
             threshold=0.7,
-        )
+        ),
     ]
-    for golden in dataset.evals_iterator(metrics=metrics,
-                                         display_config=DisplayConfig(inspect_after_run=False)):
-        rag_support_agent(golden.input)
+    # SYNC_RUN: DeepEval scores THESE metric objects (the async runner works on copies),
+    # so we can check them after the loop.
+    for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,     # CHANGED
+                                    display_config=REPORT_DISPLAY):
+        rag_support_agent(g.input)
+
+    assert_metrics_passed(metrics)                                 # NEW: fail on low scores

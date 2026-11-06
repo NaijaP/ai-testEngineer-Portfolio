@@ -11,7 +11,7 @@ from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import TaskCompletionMetric, ToolCorrectnessMetric
 from deepeval.tracing import observe, update_current_trace
 
-from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
+from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens, assert_metrics_passed
 
 GOLDENS = [g for g in load_goldens("agent_goldens_v1.json") if g.expected_tools]
 
@@ -42,3 +42,4 @@ def test_agent_calls_expected_tools(golden, pause_between_goldens):
     for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
                                     display_config=REPORT_DISPLAY):
         support_agent(g.input)
+    assert_metrics_passed(metrics)

@@ -8,7 +8,7 @@ from deepeval.metrics import GEval
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 
-from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
+from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens, assert_metrics_passed
 
 GOLDENS = [g for g in load_goldens("agent_goldens_v1.json") if g.expected_output]
 
@@ -45,3 +45,4 @@ def test_answer_matches_expected_facts(golden, pause_between_goldens):
     for g in dataset.evals_iterator(metrics=[correctness], async_config=SYNC_RUN,
                                     display_config=REPORT_DISPLAY):
         support_agent(g.input)
+    assert_metrics_passed([correctness])

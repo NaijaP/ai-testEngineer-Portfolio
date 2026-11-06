@@ -20,7 +20,6 @@ import asyncio
 import os
 import sys
 import contextvars
-import groq
 from concurrent.futures import ThreadPoolExecutor
 
 from dotenv import load_dotenv
