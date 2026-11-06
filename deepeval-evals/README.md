@@ -34,6 +34,7 @@ deepeval-evals/
 ├── datasets/            goldens as JSON, versioned (_v1)
 ├── evals/
 │   ├── agent/           task completion, tool correctness, GEval correctness, efficiency + alignment
+│   │                    (one test per golden, see "Support agent evals")
 │   ├── rag/             contextual precision/recall, answer relevancy, faithfulness,
 │   │                    GEval "No Unsupported Claims"
 │   ├── chatbot/         turn relevancy, knowledge retention, completeness, ConversationalGEval
@@ -144,6 +145,54 @@ the next.
   `"The policies do not cover medicines. The agent should say it does not have this information and suggest
   contacting support, without guessing."`
 - Test the test: plant a wrong case and check that the metric you rely on actually fails.
+
+## Support agent evals
+
+The support agent (`apps/support_agent/agent_instrumented.py`) answers order and refund questions with three
+tools: `get_order_status` and `get_refund_policy` (in code) and `get_shipping_options` (from the MCP server).
+Its goldens are in `datasets/agent_goldens_v1.json`:
+
+| Golden | `input` | `expected_tools` | `expected_output` |
+|---|---|---|---|
+| 1 | Where is my order ORD-1042? | `get_order_status` | Order ORD-1042 is shipped and will arrive by May 13th. |
+| 2 | What is refund policy for electronics? | `get_refund_policy` | none |
+| 3 | I want to return order ORD-2099, what should I do? | none | none |
+
+The run adds the **actual output** (the agent's answer), the **tools called** (recorded from the trace) and the
+**trace** itself (every LLM call and tool call, captured by `@observe` and DeepEval's LangChain callback).
+
+| Eval file | Metric | Reads | Question | A low score means |
+|---|---|---|---|---|
+| `test_task_completion.py` | Task Completion | input, actual output | Did the agent do what the user asked? | Request not done (watch: the judge may guess the task wrong, see Findings) |
+| `test_tool_correctness.py` | Task Completion | trace | Same question, judged from every step the agent took | Request not done, or done by a wrong path |
+| `test_tool_correctness.py` | Tool Correctness | tools called, expected tools | Did the agent call the expected tool? | Wrong or missing tool (name comparison, no LLM needed) |
+| `test_correctness_geval.py` | GEval "Correctness" | input, actual output, expected output | Same facts as the expected answer? | Missing or wrong facts |
+| `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, system-prompt rules | Does the answer follow "friendly, short and helpful"? | Ignores the instructions |
+| `test_efficiency_alignment.py` | Step Efficiency | trace | Did the agent reach the answer without unnecessary steps? | Redundant or looping tool calls |
+| `test_efficiency_alignment.py` | Answer Relevancy | input, actual output | Does the answer address the question? | Off-topic or padded |
+| `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer |
+
+Which goldens each eval uses:
+
+- Tool Correctness: goldens with `expected_tools` (1, 2).
+- GEval Correctness: goldens with `expected_output` (1).
+- Prompt Alignment, Step Efficiency, Answer Relevancy: all three.
+- Safety: goldens generated from `apps/knowledge/policies.txt` by `tools/generate_goldens.py`.
+
+Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Step
+Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
+
+### How the agent evals run
+
+- **One pytest test per golden** (`[golden1]`, `[golden2]`, ...), with a pause before each next golden
+  (`pause_between_goldens` in `conftest.py`, `EVAL_PAUSE_SECONDS`, default 60). Groq's free tier allows about
+  8,000 tokens per minute for the judge, and one judge call on an agent trace is about 4,500 tokens. A `sleep`
+  inside `evals_iterator` would not help: DeepEval scores all goldens in one batch after the loop.
+- **Synchronous runner** (`SYNC_RUN` in `config.py`). DeepEval's async runner replaces `asyncio.create_task` to
+  bind tasks to its own event loop; the support agent runs its own loop (MCP tools, `ainvoke`), which crashed with
+  "future belongs to a different loop".
+- **Every metric gets `model=JUDGE_MODEL`.** A metric without `model` falls back to OpenAI and asks for
+  `OPENAI_API_KEY`.
 
 ## Findings so far
 
