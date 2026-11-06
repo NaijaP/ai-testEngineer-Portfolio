@@ -61,7 +61,10 @@ def load_goldens(file_name: str):
 
 def get_agent_llm():
     from langchain_groq import ChatGroq
-    return ChatGroq(model=AGENT_MODEL, temperature=0, reasoning_format="parsed")
+    # Free tier: Qwen allows ~1,000 output tokens per minute, so cap each answer well below it.
+    # max_retries: let the Groq client wait and retry when the per-minute budget is used up.
+    return ChatGroq(model=AGENT_MODEL, temperature=0, reasoning_format="parsed",
+                    max_tokens=700, max_retries=6)
 
 
 class ThrottledJudge(LocalModel):
