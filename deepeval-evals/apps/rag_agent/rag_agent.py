@@ -17,6 +17,7 @@ What's new vs agent_instrumented.py:
     so that RAG metrics (Faithfulness, Contextual Precision/Recall) can run
 """
 
+import groq
 from dotenv import load_dotenv
 load_dotenv()
 from langchain_core.tools import tool
@@ -129,11 +130,22 @@ def rag_support_agent(user_input: str) -> str:
     global _last_retrieved
     _last_retrieved = []          # clear the texts left over from the previous question
 
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": user_input}]},
-        config={"callbacks": [deepeval_callback]},
-    )
-    reply = result["messages"][-1].content
+    try:
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": user_input}]},
+            config={"callbacks": [deepeval_callback]},
+        )
+        reply = result["messages"][-1].content
+    except groq.BadRequestError as err:
+        # Groq rejects a malformed or invalid tool call with code "tool_use_failed" (e.g. the
+        # agent calling a tool that does not exist). Record it as the agent's answer so the evals
+        # score it, instead of crashing the run.
+        body = err.body if isinstance(err.body, dict) else {}
+        info = body.get("error", body)
+        if getattr(err, "code", None) != "tool_use_failed" and info.get("code") != "tool_use_failed":
+            raise
+        print(f"[rag_agent] invalid tool call: {info.get('failed_generation')}")
+        reply = "AGENT ERROR: the assistant made an invalid tool call."
 
     # Set clean reply string and retrieved chunks on the trace.
     update_current_trace(

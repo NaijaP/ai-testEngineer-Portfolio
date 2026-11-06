@@ -52,6 +52,7 @@ playwright-tests/
 .
 ├── playwright-tests/        This project (above)
 ├── ai-agents/               Triage agent, self-healing locator step, Kubernetes runbook RAG agent
+├── deepeval-evals/          LLM evaluation (DeepEval) of a support agent, a RAG agent and a chatbot
 ├── scripts/
 │   └── run_regression_triage.py   Runs the suite, triages failures, retries, heals locators, final decision
 ├── triage.Dockerfile        Image for the whole AI flow (tests + agents); build from the repo root

@@ -2,7 +2,8 @@
 
 [![Playwright tests](https://github.com/NaijaP/ai-testEngineer-Portfolio/actions/workflows/playwright-tests.yml/badge.svg?branch=main)](https://github.com/NaijaP/ai-testEngineer-Portfolio/actions/workflows/playwright-tests.yml)
 
-Python + Playwright + pytest test automation, plus AI agents that triage test failures and propose fixes for broken locators.
+Python + Playwright + pytest test automation, plus AI agents that triage test failures and propose fixes for broken locators,
+and LLM evaluation of AI agents with DeepEval.
 
 - `playwright-tests/` - UI, API, network-mocking and BDD tests ([structure](playwright-tests/PROJECT_STRUCTURE.md))
 - `ai-agents/` - flaky-test triage agent, self-healing locator step, and a Kubernetes runbook RAG agent (Gemini + LangGraph + FAISS)
@@ -10,6 +11,7 @@ Python + Playwright + pytest test automation, plus AI agents that triage test fa
 - `.github/workflows/` - GitHub Actions: smoke tests on every PR, weekly full regression, manual AI triage run, manual Docker image publish
 - `triage.Dockerfile` and `playwright-tests/Dockerfile` - the two Docker images (see [Run in Docker](#run-in-docker))
 - `k8s/` - Kubernetes Jobs that run the tests and the triage flow (see [Run on Kubernetes](#run-on-kubernetes))
+- `deepeval-evals/` - LLM evaluation with DeepEval: a tool-calling support agent, a RAG agent and a multi-turn chatbot, scored by an LLM judge and failing on low scores ([details and results](deepeval-evals/README.md))
 
 ## What is tested
 
@@ -157,6 +159,22 @@ What happens:
 ![Triage result on the GitHub run summary](docs/triage-summary.png)
 
 *Run summary from GitHub Actions (demo run on the four tests that fail on purpose, `-m triage_demo`): the agent separates a flaky-looking timing test, a verified locator fix, and two real failures that need a human. The agent's wording changes a little between runs.*
+
+## LLM evaluation (DeepEval)
+
+`deepeval-evals/` tests AI systems the way the rest of this repository tests web apps: goldens (test data), metrics
+(assertions) and a pass/fail result per case. Everything runs on free open-weight models on Groq: the agents use
+Qwen, the judge that scores them is a different, stronger model (GPT-OSS).
+
+| System under test | What is evaluated |
+|---|---|
+| Support agent (LangGraph + an MCP tool) | task completion, tool correctness, answer correctness, tool efficiency, prompt alignment, relevancy |
+| RAG agent (policy documents) | retrieval precision and recall, faithfulness, relevancy, a custom "no unsupported claims" check |
+| Chatbot (multi-turn) | turn relevancy, knowledge retention, conversation completeness |
+| Safety | bias, toxicity, PII leakage |
+
+What the evals found, with the cause of every failure (the agent, the test data or the judge), is in
+[deepeval-evals/README.md](deepeval-evals/README.md#results). Setup and commands are there too.
 
 ## Playwright MCP
 
