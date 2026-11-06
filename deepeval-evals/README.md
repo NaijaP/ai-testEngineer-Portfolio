@@ -75,6 +75,9 @@ pytest -s              # all evals (slow on the free tier: many judge calls)
 python -m tools.generate_goldens   # create datasets/safety_goldens_v1.json for the safety evals
 ```
 
+Each eval **fails** when a metric is below its threshold (`assert_metrics_passed` / `assert_results_passed` in
+`config.py`), with the metric, score and judge's reason in the pytest message.
+
 While learning a metric, run one group and comment out the other metrics: each metric makes several judge calls.
 
 The apps can be run on their own with `python -m apps.rag_agent.rag_agent` (or `apps.support_agent.agent_plain`,
@@ -198,14 +201,54 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   cap each answer with `max_tokens=700`; the agent's Groq client retries (`max_retries=6`); DeepEval's own retries
   after a 429 are set in `.env` (`DEEPEVAL_RETRY_*`, see `env.example`).
 
+## Results
+
+Scores observed while building the evals (agent `qwen/qwen3.8-27b`, judge `openai/gpt-oss-120b`, both on Groq's
+free tier). LLM answers and judge verdicts vary between runs, so a single run is a sample, not a measurement.
+Every run writes an HTML report to `reports/deepeval/` (git-ignored); rerun to get current numbers.
+
+Since the evals fail on low scores, a red test means "look here": the cause was the agent, the golden or the judge.
+
+**Support agent**
+
+| Case | Metric | Score | Result | Cause |
+|---|---|---|---|---|
+| Where is my order ORD-1042? | Task Completion | 1.00 | pass | |
+| What is refund policy for electronics? | Task Completion | 0.93 | pass | |
+| both goldens with expected tools | Tool Correctness | 1.00 | pass | |
+| Where is my order ORD-1042? | GEval Correctness | 0.40 | fail, fixed | golden: said "May 13th" without the year; the judge marked the correct "2026" as wrong |
+| Where is my order ORD-1042? | Answer Relevancy | 1.00 | pass | |
+| Where is my order ORD-1042? | Prompt Alignment | 0.67 | fail, open | judge/metric: "Be friendly" read as "needs a greeting" |
+| Where is my order ORD-1042? | Step Efficiency (removed) | 0.25 | fail, metric replaced | judge: counted LangGraph wrapper spans as steps |
+| I want to return order ORD-2099 | (run crashed) | | fixed | agent: malformed tool call, now a scored `AGENT ERROR` |
+
+**RAG agent**
+
+| Case | Metric | Score | Result | Cause |
+|---|---|---|---|---|
+| electronics / express shipping | Contextual Precision | 1.00 | pass | right policy ranked first |
+| express shipping | Answer Relevancy | 1.00, later 0.50 | varies | judge: called the "before 2 PM" sentence irrelevant, although the golden expects it |
+| medicines (no policy exists) | Faithfulness | 1.00 | pass | only checks contradictions, so it missed the guess below |
+| medicines | No Unsupported Claims (GEval) | 0.40, then pass | fixed | agent: guessed "typically non-returnable"; fixed with a "do not guess" prompt rule |
+| medicines | Contextual Precision / Recall | 0.00 | fail, open | metric: nothing relevant exists to retrieve; to be skipped for no-answer goldens |
+
+**Chatbot**
+
+| Case | Metric | Score | Result | Cause |
+|---|---|---|---|---|
+| order ETA and upgrade | Turn Relevancy | 1.00 | pass | |
+| order ETA and upgrade | Conversation Completeness | 0.80 | pass | judge: counted the correct "cannot upgrade a shipped order" as an unmet request |
+| order ID correction | Knowledge Retention | 0.75 | pass | judge: with an unknown first ID, "please check the ID" was counted as forgetting; dataset now uses a real ID |
+| order ID correction | (run crashed in some runs) | | fixed | agent: tool call without `order_id`, now a scored `AGENT ERROR` |
+
 ## Findings so far
 
 - **Judge mistakes are real.** A correct order-status answer failed Task Completion because a small judge read
   "Where is my order?" as a request for a physical location. Fixes: define the task explicitly in the metric and
   use a stronger judge.
 - **Tool hallucination.** The agent once called a tool that does not exist (`find_user`); Groq rejected the call.
-  Naming the only allowed tool in the system prompt helps. The RAG agent does not catch this error yet
-  (see Known gaps).
+  Naming the only allowed tool in the system prompt helps, and the RAG agent now records such a call as a
+  scored `AGENT ERROR` answer instead of crashing.
 - **Faithfulness misses soft hallucinations.** Asked about medicines (no policy exists), the agent said it had no
   information but added "medicines are typically non-returnable". DeepEval's Faithfulness only flags claims that
   *contradict* the retrieved texts (and lets "borderline" claims pass by default), so it scored **1.00 PASS**. The
@@ -220,8 +263,8 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   wasted steps. Replaced by a GEval "Tool Efficiency" that sees only the tools actually called (also a much smaller
   judge prompt). Efficiency is better checked in code where possible (tool-call and LLM-call counts).
 - **Malformed tool call on a two-step request.** For "I want to return order ORD-2099" the agent (Qwen on Groq) wrote
-  `<function(get_order_status>` instead of a valid tool call; Groq rejected it (`tool_use_failed`). The support agent
-  and the chatbot now record this as an `AGENT ERROR` answer that the evals score, instead of crashing.
+  `<function(get_order_status>` instead of a valid tool call; Groq rejected it (`tool_use_failed`). All three agents
+  now record this as an `AGENT ERROR` answer that the evals score, instead of crashing.
 - **Prompt Alignment and a vague instruction.** With the instructions as one sentence the score could only be 0 or 1
   (it scored 0.00). Split into three instructions it scored 0.67: the judge read "Be friendly" as "needs a greeting".
   Also: with three instructions, a 0.7 threshold means all three must pass.
@@ -231,11 +274,11 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
 
 - `apps/knowledge/policies.txt` and the documents inside `apps/rag_agent/rag_agent.py` disagree (express shipping
   $12.99 vs $15, standard 3-5 vs 5-7 days). The RAG goldens follow `rag_agent.py`.
-- Evals run through `evals_iterator` report scores but do not fail the pytest run when a metric is below its
-  threshold.
+- The safety eval does not fail on low scores yet and needs generated goldens
+  (`python -m tools.generate_goldens`); every other eval fails when a metric is below its threshold.
 - Golden sets are small; no-answer questions need their own "admits it does not know" metric.
 - Package versions in `requirements.txt` are not pinned yet.
-- The RAG agent still crashes on an invalid tool call (`tool_use_failed`); the support agent and the chatbot
-  already turn it into a scored `AGENT ERROR` answer.
 - Prompt Alignment fails on "Be friendly": the instruction is vague (tone or greeting?). Left failing on purpose
   until the eval and the agent's system prompt use the same measurable wording.
+- Open failures, left on purpose: RAG medicines golden (Contextual Precision/Recall, see Results) and RAG
+  express shipping (Answer Relevancy vs the golden's "before 2 PM" sentence).

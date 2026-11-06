@@ -7,7 +7,7 @@ from deepeval.metrics import AnswerRelevancyMetric, GEval, PromptAlignmentMetric
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe
 
-from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
+from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens,assert_metrics_passed
 
 GOLDENS = load_goldens("agent_goldens_v1.json")
 
@@ -49,3 +49,4 @@ def test_efficiency_alignment_relevancy(golden, pause_between_goldens):
     for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
                                     display_config=REPORT_DISPLAY):
         support_agent(g.input)
+    assert_metrics_passed(metrics)

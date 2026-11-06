@@ -97,3 +97,23 @@ def get_judge():
                           api_key=os.getenv("GROQ_API_KEY"), temperature=0)
 
 JUDGE_MODEL = get_judge()
+
+def assert_metrics_passed(metrics):
+    """Fail the pytest test if any metric is below its threshold.
+    Use after an evals_iterator loop with SYNC_RUN (the metric objects hold the results)."""
+    failed = [
+        f"{m.__name__}: {m.score if m.score is not None else 'error'} < {m.threshold} - {m.reason or m.error}"
+        for m in metrics if not m.is_successful()
+    ]
+    assert not failed, "Metrics below threshold:\n" + "\n".join(failed)
+
+
+def assert_results_passed(result):
+    """Fail the pytest test if any metric in an evaluate() result is below its threshold."""
+    failed = [
+        f"{md.name}: {md.score} < {md.threshold} - {md.reason}"
+        for test_result in result.test_results
+        for md in (test_result.metrics_data or [])
+        if not md.success
+    ]
+    assert not failed, "Metrics below threshold:\n" + "\n".join(failed)
