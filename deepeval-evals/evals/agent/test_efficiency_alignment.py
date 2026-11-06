@@ -3,7 +3,8 @@
 import pytest
 
 from deepeval.dataset import EvaluationDataset
-from deepeval.metrics import AnswerRelevancyMetric, PromptAlignmentMetric, StepEfficiencyMetric
+from deepeval.metrics import AnswerRelevancyMetric, GEval, PromptAlignmentMetric
+from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe
 
 from config import JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN, load_goldens
@@ -29,7 +30,19 @@ def test_efficiency_alignment_relevancy(golden, pause_between_goldens):
             ],
             threshold=0.7, model=JUDGE_MODEL,
         ),
-        StepEfficiencyMetric(threshold=0.5, model=JUDGE_MODEL),
+        GEval(
+            name="Tool Efficiency",
+            criteria=(
+                "Judge only the tools the agent called (tools called) against the user's request (input). "
+                "The agent is efficient if it called only the tools the request needs and did not call the "
+                "same tool with the same arguments more than once. For a single lookup, one tool call "
+                "followed by the answer is optimal. Calling no tool is inefficient only if the answer "
+                "needed data that only a tool can provide."
+            ),
+            evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.TOOLS_CALLED,
+                               SingleTurnParams.ACTUAL_OUTPUT],
+            threshold=0.7, model=JUDGE_MODEL,
+        ),
         AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
     ]
     for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
