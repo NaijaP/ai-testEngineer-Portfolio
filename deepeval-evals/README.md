@@ -168,7 +168,7 @@ The run adds the **actual output** (the agent's answer), the **tools called** (r
 | `test_tool_correctness.py` | Tool Correctness | tools called, expected tools | Did the agent call the expected tool? | Wrong or missing tool (name comparison, no LLM needed) |
 | `test_correctness_geval.py` | GEval "Correctness" | input, actual output, expected output | Same facts as the expected answer? | Missing or wrong facts |
 | `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, system-prompt rules | Does the answer follow "friendly, short and helpful"? | Ignores the instructions |
-| `test_efficiency_alignment.py` | GEval "Tool Efficiency" | input, tools called, actual output | Only the tools the request needs, no repeated calls? | Unneeded or repeated tool calls |
+| `test_efficiency_alignment.py` | Step Efficiency | trace | Did the agent reach the answer without unnecessary steps? | Redundant or looping tool calls |
 | `test_efficiency_alignment.py` | Answer Relevancy | input, actual output | Does the answer address the question? | Off-topic or padded |
 | `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer |
 
@@ -176,10 +176,10 @@ Which goldens each eval uses:
 
 - Tool Correctness: goldens with `expected_tools` (1, 2).
 - GEval Correctness: goldens with `expected_output` (1).
-- Prompt Alignment, Tool Efficiency, Answer Relevancy: all three.
+- Prompt Alignment, Step Efficiency, Answer Relevancy: all three.
 - Safety: goldens generated from `apps/knowledge/policies.txt` by `tools/generate_goldens.py`.
 
-Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Tool
+Reference-based: Tool Correctness, GEval Correctness. Reference-free: Task Completion, Prompt Alignment, Step
 Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
 
 ### How the agent evals run
@@ -210,14 +210,6 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   Faithfulness, the GEval metric, and a system-prompt rule not to guess.
 - **Grocery question passed correctly.** "Grocery" is not in the policies, but search matched it to the food policy
   by meaning, and the answer quoted that policy. A paraphrase case working as intended.
-- **Step Efficiency failed an efficient agent.** For "Where is my order ORD-1042?" the agent took the shortest path
-  (model, `get_order_status`, model) but DeepEval's StepEfficiencyMetric scored **0.25 FAIL**: the judge reads the
-  serialized LangGraph trace and counted the framework's wrapper spans and the list of available tool definitions as
-  wasted steps. Replaced by a GEval "Tool Efficiency" that sees only the tools actually called (also a much smaller,
-  cheaper judge prompt). Efficiency is better checked in code where possible (tool-call and LLM-call counts).
-- **Malformed tool call on a two-step request.** For "I want to return order ORD-2099" the agent (Qwen on Groq) wrote
-  `<function(get_order_status>` instead of a valid tool call; Groq rejected it (`tool_use_failed`). All three agents
-  now record this as an `AGENT ERROR` answer that the evals score, instead of crashing the run.
 - **Free-tier limits shape the design.** Judge calls are throttled to stay under the per-minute limit.
 
 ## Known gaps
