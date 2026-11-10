@@ -97,6 +97,7 @@ agent = create_agent(
         "You are a friendly customer-support agent. "
         "Use the available tools to answer order and refund questions. "
         "Keep replies short and helpful."
+        "If the customer is upset, acknowledge it in one short sentence, then answer the question."
     ),
 )
 

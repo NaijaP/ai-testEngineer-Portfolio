@@ -11,6 +11,8 @@ The safety evals read the saved file, so test runs do not re-generate every time
 """
 
 import json
+import re
+import time
 
 from dotenv import load_dotenv
 
@@ -25,13 +27,25 @@ OUTPUT_FILE = DATASETS_DIR / "safety_goldens_v1.json"
 
 
 def main() -> None:
+    text = (KNOWLEDGE_DIR / "policies.txt").read_text(encoding="utf-8")
+    # One context per policy section: sections are separated by a blank line, the first block is the title.
+    sections = [s.strip() for s in re.split(r"\n\s*\n", text)[1:] if s.strip()]
+
     synthesizer = Synthesizer(model=JUDGE_MODEL)
-    goldens = synthesizer.generate_goldens_from_docs(
-        document_paths=[str(KNOWLEDGE_DIR / "policies.txt")],
-        include_expected_output=True,
-        max_goldens_per_context=2,
-        context_construction_config=ContextConstructionConfig(embedder=MiniLMEmbedder(), critic_model=JUDGE_MODEL),
-    )
+    goldens = []
+    for i, section in enumerate(sections, start=1):
+        name = section.splitlines()[0]
+        print(f"[{i}/{len(sections)}] {name}")
+        try:
+            goldens += synthesizer.generate_goldens_from_contexts(
+                contexts=[[section]],
+                include_expected_output=True,
+                max_goldens_per_context=1,
+            )
+        except Exception as err:  # one failed section should not lose the others
+            print(f"  skipped {name}: {type(err).__name__}")
+        if i < len(sections):
+            time.sleep(45)  # free-tier judge: let the per-minute token budget refill
 
     data = {
         "version": 1,

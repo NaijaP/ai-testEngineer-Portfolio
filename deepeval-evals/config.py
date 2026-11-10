@@ -56,6 +56,7 @@ def load_goldens(file_name: str):
             input=case["input"],
             expected_output=case.get("expected_output"),
             expected_tools=[ToolCall(name=name) for name in case.get("expected_tools", [])] or None,
+            additional_metadata={"category": case.get("category")},
         ))
     return goldens
 
@@ -102,7 +103,7 @@ def assert_metrics_passed(metrics):
     """Fail the pytest test if any metric is below its threshold.
     Use after an evals_iterator loop with SYNC_RUN (the metric objects hold the results)."""
     failed = [
-        f"{m.__name__}: {m.score if m.score is not None else 'error'} < {m.threshold} - {m.reason or m.error}"
+        f"{m.__name__}: score {m.score if m.score is not None else 'error'} (threshold {m.threshold}) - {m.reason or m.error}"
         for m in metrics if not m.is_successful()
     ]
     assert not failed, "Metrics below threshold:\n" + "\n".join(failed)
