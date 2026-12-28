@@ -1,0 +1,62 @@
+name: LLM evals (DeepEval)
+
+on:
+  workflow_dispatch:                 # manual only: free-tier limits, and scores vary between runs
+    inputs:
+      group:
+        description: "Which evals to run"
+        type: choice
+        options: [rag, agent, chatbot, safety]
+        default: rag
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deepeval-evals              # one run at a time: all runs share the same Groq limits
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        working-directory: deepeval-evals
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"     # same as the laptop the versions were pinned on
+          cache: pip
+          cache-dependency-path: deepeval-evals/requirements.txt
+
+      # The runner has no GPU, so install the small CPU build of torch first.
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Check that the Groq key is set
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: test -n "$GROQ_API_KEY" || { echo "::error::GROQ_API_KEY secret is missing"; exit 1; }
+
+      - name: Run the evals
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROUP: ${{ inputs.group }}
+          DEEPEVAL_RETRY_MAX_ATTEMPTS: "6"
+          DEEPEVAL_RETRY_INITIAL_SECONDS: "10"
+          DEEPEVAL_RETRY_CAP_SECONDS: "60"
+        run: pytest -m "$GROUP" -s --junitxml=reports/results.xml
+
+      - name: Upload the reports
+        if: always()                 # also when an eval fails
+        uses: actions/upload-artifact@v7
+        with:
+          name: deepeval-${{ inputs.group }}
+          path: deepeval-evals/reports/
+          retention-days: 14
