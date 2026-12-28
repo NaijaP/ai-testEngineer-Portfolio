@@ -71,7 +71,7 @@ def get_agent_llm():
 class ThrottledJudge(LocalModel):
     """Open-source judge on Groq (OpenAI-compatible API), spaced out to stay under free-tier limits."""
 
-    def __init__(self, *args, requests_per_minute: int = 25, **kwargs):
+    def __init__(self, *args, requests_per_minute: int = 9, **kwargs):
         super().__init__(*args, **kwargs)
         self._gap = 60.0 / requests_per_minute
         self._lock = threading.Lock()
