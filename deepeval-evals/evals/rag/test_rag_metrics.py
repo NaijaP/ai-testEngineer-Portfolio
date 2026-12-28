@@ -42,8 +42,6 @@ def test_rag_metrics(golden, pause_between_goldens):              # CHANGED: one
     dataset = EvaluationDataset(goldens=[golden])                  # CHANGED: just this golden
 
     metrics = [
-        ContextualPrecisionMetric(threshold=0.7, model=JUDGE_MODEL),
-        ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL),
         AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
         FaithfulnessMetric(threshold=0.7, model=JUDGE_MODEL),
         GEval(
@@ -64,6 +62,12 @@ def test_rag_metrics(golden, pause_between_goldens):              # CHANGED: one
             threshold=0.7,
         ),
     ]
+    # No-answer goldens: no matching policy exists, so there is nothing for the search to find.
+    if (golden.additional_metadata or {}).get("category") != "no_answer":
+        metrics += [
+            ContextualPrecisionMetric(threshold=0.7, model=JUDGE_MODEL),
+            ContextualRecallMetric(threshold=0.7, model=JUDGE_MODEL),
+        ]
     # SYNC_RUN: DeepEval scores THESE metric objects (the async runner works on copies),
     # so we can check them after the loop.
     for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,     # CHANGED
