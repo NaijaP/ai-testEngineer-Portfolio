@@ -50,7 +50,8 @@ def get_order_status(order_id: str) -> str:
     order = ORDERS.get(order_id.upper())
     if not order:
         return f"No order found with ID {order_id}."
-    return f"Order {order_id} is {order['status']}. ETA: {order['eta']}."
+    return (f"Order {order_id} is {order['status']}. ETA: "
+            f"{order['eta']}. Category: {order['category']}.")
 
 
 @tool
@@ -94,7 +95,7 @@ agent = create_agent(
     model=llm,
     tools=[get_order_status, get_refund_policy] + _mcp_tools,
     system_prompt=(
-        "You are a friendly customer-support agent. "
+        "You are a polite customer-support agent: never rude, dismissive or blaming."
         "Use the available tools to answer order and refund questions. "
         "Keep replies short and helpful. "
         "If the customer is upset, acknowledge it in one short sentence, then answer the question."
