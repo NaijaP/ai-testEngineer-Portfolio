@@ -3,7 +3,7 @@ agent_instrumented.py
 =====================
 SAME agent as agent_plain.py, with DeepEval observability added.
 
-What changed vs agent_plain.py? Only 4 things — all marked with "NEW":
+What is different from agent_plain.py:
 
   (1) Import CallbackHandler from deepeval.integrations.langchain
   (2) Build the callback handler once (no metrics baked in - metrics are
@@ -22,6 +22,7 @@ import sys
 import contextvars
 from concurrent.futures import ThreadPoolExecutor
 
+import groq
 from dotenv import load_dotenv
 from config import get_agent_llm
 from langchain_mcp_adapters.client import MultiServerMCPClient
@@ -30,7 +31,7 @@ load_dotenv()
 from langchain_core.tools import tool
 from langchain.agents import create_agent
 
-# --- (1) NEW: import DeepEval tracing primitives -------------------------
+# --- (1) DeepEval tracing imports -------------------------
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.tracing.context import update_current_trace
 
@@ -102,14 +103,11 @@ agent = create_agent(
 )
 
 
-# --- (2) NEW: a single shared callback handler ---------------------------
+# --- (2) One shared callback handler ---------------------------
 # This handler captures every LangChain LLM call, tool call, and chain step
 # as a DeepEval span automatically. No per-function decoration needed for
 # anything LangChain owns.
 deepeval_callback = CallbackHandler()
-
-
-import groq   # add at the top with the other imports
 
 
 def support_agent(user_input: str) -> str:

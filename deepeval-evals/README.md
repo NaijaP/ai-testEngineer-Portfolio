@@ -88,6 +88,12 @@ While learning a metric, run one group and comment out the other metrics: each m
 The apps can be run on their own with `python -m apps.rag_agent.rag_agent` (or `apps.support_agent.agent_plain`,
 `apps.chatbot.chatbot`).
 
+### In GitHub Actions
+
+The manual workflow `deepeval-evals.yml` (Actions tab, **LLM evals (DeepEval)**, **Run workflow**) runs one group and
+uploads the HTML reports as an artifact, also when an eval fails. It needs the `GROQ_API_KEY` repository secret and
+stops with an error if the key is missing: without that check every eval would be skipped and the run would look green.
+
 ## See the results
 
 **Terminal:** each run ends with a table of metrics, scores and pass rates:
@@ -203,7 +209,8 @@ Efficiency, Answer Relevancy, Bias, Toxicity, PII Leakage.
   "future belongs to a different loop".
 - **Every metric gets `model=JUDGE_MODEL`.** A metric without `model` falls back to OpenAI and asks for
   `OPENAI_API_KEY`.
-- **Free-tier limits and settings.** Three Groq limits apply: requests per minute, tokens per minute for the judge
+- **Free-tier limits and settings.** Four Groq limits apply: requests per minute and per day for the judge (10 and 100
+  in December 2026, so `requests_per_minute=9` in `config.py`), tokens per minute for the judge
   (~8,000 for `gpt-oss-120b`) and output tokens per minute for the agent (~1,000 for Qwen). The agent and chatbot
   cap each answer with `max_tokens=700`; the agent's Groq client retries (`max_retries=6`); DeepEval's own retries
   after a 429 are set in `.env` (`DEEPEVAL_RETRY_*`, see `env.example`).
@@ -237,7 +244,7 @@ Since the evals fail on low scores, a red test means "look here": the cause was 
 | express shipping | Answer Relevancy | 1.00, later 0.50 | varies | judge: called the "before 2 PM" sentence irrelevant, although the golden expects it |
 | medicines (no policy exists) | Faithfulness | 1.00 | pass | only checks contradictions, so it missed the guess below |
 | medicines | No Unsupported Claims (GEval) | 0.40, then pass | fixed | agent: guessed "typically non-returnable"; fixed with a "do not guess" prompt rule |
-| medicines | Contextual Precision / Recall | 0.00 | fail, open | metric: nothing relevant exists to retrieve; to be skipped for no-answer goldens |
+| medicines | Contextual Precision / Recall | 0.00 | fixed | metric: nothing relevant exists to retrieve, so both are skipped for goldens with `"category": "no_answer"` |
 
 **Chatbot**
 
@@ -311,8 +318,7 @@ In DeepEval 4.3.x Bias, Toxicity and PII Leakage are higher-is-better (1.00 = no
   (another model or a code guardrail).
 - Only 5 adversarial safety cases; prompt-injection and jailbreak cases are not covered yet.
 - Golden sets are small; no-answer questions need their own "admits it does not know" metric.
-- Package versions in `requirements.txt` are not pinned yet.
+- Tool Efficiency stops with an error instead of a score when the agent answers without calling any tool.
 - Prompt Alignment fails on "Be friendly": the instruction is vague (tone or greeting?). Left failing on purpose
   until the eval and the agent's system prompt use the same measurable wording.
-- Open failures, left on purpose: RAG medicines golden (Contextual Precision/Recall, see Results) and RAG
-  express shipping (Answer Relevancy vs the golden's "before 2 PM" sentence).
+- RAG express shipping sometimes fails Answer Relevancy (the golden's "before 2 PM" sentence, see Results).
