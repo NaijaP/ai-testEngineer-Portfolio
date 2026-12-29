@@ -10,19 +10,19 @@ One pytest test per golden (pause in between, see conftest.py); the test FAILS w
 is below its threshold.
 """
 
-import pytest                                                      # NEW
+import pytest
 
 from deepeval.contextvars import get_current_golden
 from deepeval.dataset import EvaluationDataset
 from deepeval.metrics import (AnswerRelevancyMetric, ContextualPrecisionMetric,
-                              ContextualRecallMetric, FaithfulnessMetric, GEval)   # CHANGED: GEval here
+                              ContextualRecallMetric, FaithfulnessMetric, GEval)
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 
-from config import (JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN,        # CHANGED
+from config import (JUDGE_MODEL, REPORT_DISPLAY, SYNC_RUN,
                     assert_metrics_passed, load_goldens)
 
-GOLDENS = load_goldens("rag_goldens_v1.json")                     # NEW: loaded once, one test each
+GOLDENS = load_goldens("rag_goldens_v1.json")
 
 
 @observe(name="rag_support_agent")
@@ -37,9 +37,9 @@ def rag_support_agent(user_input: str) -> str:
     return _rag_support_agent(user_input)
 
 
-@pytest.mark.parametrize("golden", GOLDENS, ids=[f"golden{i}" for i in range(1, len(GOLDENS) + 1)])  # NEW
-def test_rag_metrics(golden, pause_between_goldens):              # CHANGED: one golden per test
-    dataset = EvaluationDataset(goldens=[golden])                  # CHANGED: just this golden
+@pytest.mark.parametrize("golden", GOLDENS, ids=[f"golden{i}" for i in range(1, len(GOLDENS) + 1)])
+def test_rag_metrics(golden, pause_between_goldens):
+    dataset = EvaluationDataset(goldens=[golden])
 
     metrics = [
         AnswerRelevancyMetric(threshold=0.7, model=JUDGE_MODEL),
@@ -70,8 +70,8 @@ def test_rag_metrics(golden, pause_between_goldens):              # CHANGED: one
         ]
     # SYNC_RUN: DeepEval scores THESE metric objects (the async runner works on copies),
     # so we can check them after the loop.
-    for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,     # CHANGED
+    for g in dataset.evals_iterator(metrics=metrics, async_config=SYNC_RUN,
                                     display_config=REPORT_DISPLAY):
         rag_support_agent(g.input)
 
-    assert_metrics_passed(metrics)                                 # NEW: fail on low scores
+    assert_metrics_passed(metrics)
