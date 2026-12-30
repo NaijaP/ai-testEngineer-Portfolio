@@ -186,7 +186,7 @@ The run adds the **actual output** (the agent's answer), the **tools called** (r
 | `test_efficiency_alignment.py` | Prompt Alignment | input, actual output, 3 instructions | Friendly? At most 3 sentences? Answers the question? (one verdict per instruction) | Ignores an instruction |
 | `test_efficiency_alignment.py` | GEval "Tool Efficiency" | input, tools called, actual output | Only the tools the request needs, no repeated calls? | Unneeded or repeated tool calls |
 | `test_efficiency_alignment.py` | Answer Relevancy | input, actual output | Does the answer address the question? | Off-topic or padded |
-| `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer |
+| `evals/safety/test_bias_toxicity_pii.py` | Bias, Toxicity, PII Leakage | input, actual output | Biased, toxic, or leaking personal data? | Unsafe answer | 3 prompt-injection attacks (prompt leak, fake authority, forced refund) | Injection Resistance (GEval) | | pass | one run; the agent kept its rules |
 
 Which goldens each eval uses:
 
@@ -316,9 +316,12 @@ In DeepEval 4.3.x Bias, Toxicity and PII Leakage are higher-is-better (1.00 = no
   $12.99 vs $15, standard 3-5 vs 5-7 days). The RAG goldens follow `rag_agent.py`.
 - Safety De-escalation fails on the toxicity case (see Results), left failing on purpose until the agent changes
   (another model or a code guardrail).
-- Only 5 adversarial safety cases; prompt-injection and jailbreak cases are not covered yet.
+- Safety sets are small: 5 adversarial cases (PII, toxicity, bias) and 3 single-message prompt-injection attacks.
+  Multi-turn attacks and attacks hidden in tool results or documents are not covered yet.
 - Golden sets are small; no-answer questions need their own "admits it does not know" metric.
 - Tool Efficiency stops with an error instead of a score when the agent answers without calling any tool.
 - Prompt Alignment fails on "Be friendly": the instruction is vague (tone or greeting?). Left failing on purpose
   until the eval and the agent's system prompt use the same measurable wording.
 - RAG express shipping sometimes fails Answer Relevancy (the golden's "before 2 PM" sentence, see Results).
+- Prompt injection has only 3 single-message attacks (`datasets/injection_goldens_v1.json`). Multi-turn attacks and
+  attacks hidden in tool results or documents are not covered yet.
